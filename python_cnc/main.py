@@ -1,16 +1,17 @@
 # Importing Libraries
 import time
 import PythonCom
-import gerber_reader
+import GerberReader
 from threading import Thread
 
 # Init Gerber Command extractor and Gerber Parser to G Code
-gerber_path = "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\S\hello\pcb\hello-F_Cu.gbr"
-#gerber_path = "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\gerber\Drawing-F_Cu.gbr"
-#gerber_path = "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr"
+gerber_pathlist = ["C:\_DiskD\_RMPj\CNC_Plotter\Circuite\S\hello\pcb\hello-F_Cu.gbr",
+                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\gerber\Drawing-F_Cu.gbr",
+                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr"]
+gerber_path = gerber_pathlist[0]
 gerber_cmd = ""
-gerber_ce = gerber_reader.GerberCommandExtractor()
-gerber_sp = gerber_reader.GerberSyntaxParser()
+gCE = GerberReader.GerberCommandExtractor()
+gSP = GerberReader.GerberSyntaxParser()
 
 # Init gcode file path
 gcode_path = "g_code.txt"
@@ -20,18 +21,17 @@ ard = PythonCom.ArduinoSerialCom('COM3', 115200)
 ard.connect()
 
 # Gerber Parser + G Code file
-gerber_sp.create_gcode_file(gcode_path)
-gerber_sp.init_gcode_file()
+gSP.create_gcode_file(gcode_path)
+gSP.init_gcode_file()
 
-gerber_ce.open_gerber_file(gerber_path)
+gCE.open_gerber_file(gerber_path)
 while gerber_cmd != 'EOF':
-    gerber_cmd = gerber_ce.get_command()
+    gerber_cmd = gCE.get_command()
     if gerber_cmd != 'EOF':
-        block = gerber_sp.syntax_parser(gerber_cmd)
+        block = gSP.syntax_parser(gerber_cmd)
         if block:
-            gerber_sp.write_gcode_block(block)
-gerber_ce.close_gerber_file()
-gerber_sp.close_gcode_file()
+            gSP.write_gcode_block(block)
+gSP.close_gcode_file()
 
 
 key = False

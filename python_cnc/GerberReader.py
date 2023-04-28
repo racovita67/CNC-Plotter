@@ -49,6 +49,7 @@ class GerberCommandExtractor:
                 self.cmd_idx = 0
 
             if self.cmd_list[self.cmd_idx] == '':  # Check for end of file.
+                self.close_gerber_file()
                 return 'EOF'
 
             self.cmd = self.cmd + self.cmd_list[self.cmd_idx]
@@ -77,9 +78,12 @@ class GerberSyntaxParser:
     def __init__(self):
         self.current_point = [0, 0]
 
-        # general regular expressions
-        self.r_uint = r'[0-9]+'
-        self.r_int = r'[+-]?[0-9]+'
+        # general regular expressions used to create more complex regex.
+        r_uint = r'[0-9]+'
+        r_int = r'[+-]?[0-9]+'
+        r_field = r'[^%*,]+'
+        self.r_AtributeName = r_field
+        self.r_AtributeValue = fr'(,{r_field})'
 
         # regular expressions
         self.p_cmd = re.compile(r"(([^%*]+)\*$)|(^%([^%*]+)(\*%)$)")
@@ -91,19 +95,25 @@ class GerberSyntaxParser:
                                r',[+-]?((([0-9]+)(\.[0-9]*)?)|(\.[0-9]+))')  # Incomplete
         self.p_TSC = re.compile(r'^%(LP)|(LM)|(LR)|(LS)')
         self.p_LP = re.compile(r'^%(LP([CD]))(\*%)$')
-        self.p_Dnn = re.compile(r'D' + self.r_uint)
+        self.p_Dnn = re.compile(r'D' + r_uint)
         self.p_operation = re.compile(r'((D01|D02|D03)\*)$')
-        self.p_D01_linear = re.compile(r'X' + self.r_int + r'Y' + self.r_int + r'D01\*$')
-        self.p_D02 = re.compile(r'X' + self.r_int + r'Y' + self.r_int + r'D02\*$')
-        self.p_D03 = re.compile(r'X' + self.r_int + r'Y' + self.r_int + r'D03\*$')
+        self.p_D01_linear = re.compile(r'X' + r_int + r'Y' + r_int + r'D01\*$')
+        self.p_D02 = re.compile(r'X' + r_int + r'Y' + r_int + r'D02\*$')
+        self.p_D03 = re.compile(r'X' + r_int + r'Y' + r_int + r'D03\*$')
         self.p_isc = re.compile(r'(G01)|(G02)|(G03)|(G75)')
         self.p_G01 = re.compile(r'G01/*')
         self.p_G02 = re.compile(r'G02/*')
         self.p_G03 = re.compile(r'G03/*')
         self.p_G75 = re.compile(r'G75/*')
+        self.p_attribute = re.compile(r'^%((TF)|(TA)|(TO)|(TD))')
+        self.p_TF = re.compile(fr'^%TF{self.r_AtributeName}{self.r_AtributeValue}*')
+        self.p_TA = re.compile(fr'^%TA{self.r_AtributeName}{self.r_AtributeValue}*')
+        self.p_TO = re.compile(fr'^%TO{self.r_AtributeName}{self.r_AtributeValue}*')
+        self.p_TD = re.compile(fr'^%TD{self.r_AtributeName}')
         self.p_M02 = re.compile(r'M02/*')
 
         # Status variables.
+        self.atrfile_dict = {}
         self.x_intdig = 0  # Integer digits on X axis
         self.x_decdig = 0  # Decimal digits on Y axis
         self.y_intdig = 0
@@ -193,13 +203,28 @@ class GerberSyntaxParser:
     def _is_circular_interpolation_g75(self, gcmd):
         return self.p_G75.match(gcmd)
 
+    def _is_atribute(self, gcmd):
+        return self.p_attribute.match(gcmd)
+
+    def _is_file_atribute(self, gcmd):
+        return self.p_TF.match(gcmd)
+
+    def _is_aperture_atribute(self, gcmd):
+        return self.p_TA.match(gcmd)
+
+    def _is_object_atribute(self, gcmd):
+        return self.p_TO.match(gcmd)
+
+    def _is_delete_atribute(self, gcmd):
+        return self.p_TD.match(gcmd)
+
     def _is_EOF(self, gcmd):
         return self.p_M02.match(gcmd)
 
     # Return the equivalent of the G Code Command.
     def syntax_parser(self, gcmd: str):
         if self._is_command(gcmd):
-            # print(end='\t')
+            pass  # print(end='\t')
             if self._is_comment(gcmd):
                 pass  # print("Linie de comentariu")
             elif self._is_coordinate_command(gcmd):
@@ -214,6 +239,20 @@ class GerberSyntaxParser:
                         pass  # print("Coordonatele sunt in milimetrii.")
                     elif mode == "IN":
                         pass  # print("Coordonatele sunt in inch")
+            elif self._is_atribute(gcmd):
+                if self._is_file_atribute(gcmd):  # Store attributes into local dictionary.
+                    m1 = re.search(self.r_AtributeName, gcmd)
+                    m2 = re.findall(self.r_AtributeValue, gcmd)
+                    atrname = m1.group()[3:]
+                    list_atrval = m2
+                    self.atrfile_dict[atrname] = [s.strip(",") for s in list_atrval]
+                    pass  # print("File atribute. Doc says nothing happens if ignored. Pg.17")
+                elif self._is_aperture_atribute(gcmd):
+                    pass  # print("Aperture atribute. Doc says nothing happens if ignored. Pg.17")
+                elif self._is_object_atribute(gcmd):
+                    pass  # print("Object atribute. Doc says nothing happens if ignored. Pg.17")
+                elif self._is_delete_atribute(gcmd):
+                    pass  # print("Delete atribute. Doc says nothing happens if ignored. Pg.17")
             elif self._is_aperture_definition(gcmd):
                 pass  # print("Aperture Definition")
             elif self._is_transformation_state_command(gcmd):
@@ -222,7 +261,7 @@ class GerberSyntaxParser:
             elif self._is_set_current_apperture(gcmd):
                 pass  # print("Seteaza apertura curenta")
             elif self._is_operation(gcmd):
-                if self._is_interpolation_linear(gcmd):  # -- Draw to point -- # Returns a G-CODE
+                if self._is_interpolation_linear(gcmd):  # -- Draw to point -- # Returns a G01 G-CODE
                     x_coord = int(gcmd[1:gcmd.find('Y')]) / 10 ** self.x_decdig
                     y_coord = int(gcmd[gcmd.find('Y') + 1:gcmd.find('D')]) / 10 ** self.y_decdig
                     return (f"G01 X{x_coord} Y{y_coord};")
@@ -242,6 +281,7 @@ class GerberSyntaxParser:
                 elif self._is_circular_interpolation_g75(gcmd):
                     pass  # print("CI G75")
             elif self._is_EOF(gcmd):
+                pass # print(self.atrfile_dict)
                 return("M30;")
             else:
                 print("UNIDENTIFIED COMMAND: WARNING. UNKNOWN BEHAVIOR IF IGNORED")
