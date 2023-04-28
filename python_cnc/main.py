@@ -64,6 +64,6 @@ while True:
                     break
             if ard.full_message_recv is True:
                 if ard.recv_msg != gblock:
-                    pass # print("MESSAGE WAS RECEIVED WRONGLY. RECVMSG!=SENTMSG")
+                    print("MESSAGE WAS RECEIVED WRONGLY. RECVMSG!=SENTMSG")
                 ard.full_message_recv = False
 
