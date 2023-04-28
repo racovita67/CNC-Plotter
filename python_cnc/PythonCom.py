@@ -36,7 +36,7 @@ class ArduinoSerialCom:
             list_to_ignore = [b'\x01', b'\x03', b'\x06', b'\x10', b'\x11', b'\x12', b'\x13', b'\x14']
 
             if incoming_byte in list_to_ignore:  # End-of-Text Received. Ignore it.
-                pass
+                print("Received byte is not alphanumeric.")
             else:
                 try:
                     self.byte_stream.append(ord(incoming_byte))

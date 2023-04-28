@@ -8,15 +8,15 @@ from threading import Thread
 gerber_pathlist = ["C:\_DiskD\_RMPj\CNC_Plotter\Circuite\S\hello\pcb\hello-F_Cu.gbr",
                    "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\gerber\Drawing-F_Cu.gbr",
                    "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr"]
-gerber_path = gerber_pathlist[0]
+gerber_path = gerber_pathlist[2]
 gerber_cmd = ""
 gCE = GerberReader.GerberCommandExtractor()
 gSP = GerberReader.GerberSyntaxParser()
 
 gcode_path = "g_code.txt"  # Init gcode file path
 
-# gSP.create_gcode_file(gcode_path)  # Gerber Parser + G Code file
-# gSP.init_gcode_file()
+gSP.create_gcode_file(gcode_path)  # Gerber Parser + G Code file
+gSP.init_gcode_file()
 
 gCE.open_gerber_file(gerber_path)
 while gerber_cmd != 'EOF':
@@ -24,7 +24,7 @@ while gerber_cmd != 'EOF':
     if gerber_cmd != 'EOF':
         block = gSP.syntax_parser(gerber_cmd)
         if block:
-            pass #gSP.write_gcode_block(block)
+            gSP.write_gcode_block(block)
 gSP.close_gcode_file()  # Gerber successfully parsed into G Code.
 
 
@@ -51,17 +51,18 @@ ard.send_message("START")
 while True:
     # time.sleep(1.5)
     if key:
-        key = False
         gblock = f.readline().strip('\n')
         if ard.is_connected is True and gblock:
             print("Sent message:", gblock)
             ard.send_message(gblock)
-            # ti = 0
-            # while ard.full_message_recv is False:
-            #     ti += 1
-            #     time.sleep(0.1)
-            #     if ti > 20:
-            #         break
-            # if ard.full_message_recv is True:
-            #     ard.full_message_recv = False
+            ti = 0
+            while ard.full_message_recv is False:
+                ti += 1
+                time.sleep(0.1)
+                if ti > 20:
+                    break
+            if ard.full_message_recv is True:
+                if ard.recv_msg != gblock:
+                    print("MESSAGE WAS RECEIVED WRONGLY. RECVMSG!=SENTMSG")
+                ard.full_message_recv = False
 
