@@ -1,6 +1,7 @@
 #include "usbcom.h"
 #include "AccStep.h"
 #include "MultipleAccStep.h"
+#include <string.h>
 
 struct StepperMotor stp1;
 struct StepperMotor stp2;
@@ -24,8 +25,8 @@ const int sleepPin = 8;
 struct message msg1;
 uint8_t is_command = FALSE;
 char str_3[3]; // First three characters out of a string.
-char str_coordX[10];
-char str_coordY[10];
+char str_coordX[13];  //Worst case: -1234.123456 -> 12 + '\0' -> 13
+char str_coordY[13];
 double x_coord;
 double y_coord;
 
@@ -74,7 +75,7 @@ void setup() {
     // Init other variables.
     delay(500);
 }
-
+char var1[10];char var2[10];
 void loop() {
     if(Serial.available())  // Check if there's something to receive.
     {
@@ -102,11 +103,14 @@ void loop() {
             z_up(&ccs);
             run_mm(&ccs, x_coord, y_coord);
             send_message(msg1.body);
+
         }
         else if(strcompare(str_3, "G01"))
         {
             str_slice(msg1.body, str_coordX, str_find(msg1.body, 'X') + 1, str_find(msg1.body, 'Y') - 1);
+            y_coord = strtod(str_coordY, NULL);
             str_slice(msg1.body, str_coordY, str_find(msg1.body, 'Y') + 1, str_find(msg1.body, ';'));
+            char var[20];
             x_coord = strtod(str_coordX, NULL);
             y_coord = strtod(str_coordY, NULL);
             z_down(&ccs);

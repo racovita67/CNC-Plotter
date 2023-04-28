@@ -7,8 +7,9 @@ from threading import Thread
 # Init Gerber Command extractor and Gerber Parser to G Code
 gerber_pathlist = ["C:\_DiskD\_RMPj\CNC_Plotter\Circuite\S\hello\pcb\hello-F_Cu.gbr",
                    "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\gerber\Drawing-F_Cu.gbr",
-                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr"]
-gerber_path = gerber_pathlist[2]
+                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr",
+                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\CommonEmiter\CommonEmiter-F_Cu.gbr"]
+gerber_path = gerber_pathlist[3]
 gerber_cmd = ""
 gCE = GerberReader.GerberCommandExtractor()
 gSP = GerberReader.GerberSyntaxParser()
@@ -49,7 +50,7 @@ time.sleep(0.1)
 ard.send_message("START")
 
 while True:
-    # time.sleep(1.5)
+    time.sleep(0.1)
     if key:
         gblock = f.readline().strip('\n')
         if ard.is_connected is True and gblock:
@@ -63,6 +64,6 @@ while True:
                     break
             if ard.full_message_recv is True:
                 if ard.recv_msg != gblock:
-                    print("MESSAGE WAS RECEIVED WRONGLY. RECVMSG!=SENTMSG")
+                    pass # print("MESSAGE WAS RECEIVED WRONGLY. RECVMSG!=SENTMSG")
                 ard.full_message_recv = False
 
