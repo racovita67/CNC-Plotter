@@ -35,13 +35,13 @@ unsigned char strcompare(char *str1, char *str2)
         return FALSE;
 }
 
-
+/*Tested and working. Both ms->header and ms->body end with '\0'.*/
 void read_message(struct message *ms)
 {
   uint8_t i = 0;
   uint8_t message_size = 0;
   
-  for(i = 0; i < MAX_HEADER_SIZE; i++)
+  for(i = 0; i < MAX_HEADER_SIZE-1; i++)
   {
     ms->header[i] = Serial.read();
     if(ms->header[i] != ' ')
@@ -49,7 +49,8 @@ void read_message(struct message *ms)
       message_size = message_size*10 + ms->header[i] - '0';
     }
   }
- 
+ ms->header[i] = '\0';
+
   if(message_size < MAX_BODY_SIZE-1)  // Last char is end of string '\0'.
   {
     for(i = 0; i < message_size; i++)
@@ -58,7 +59,6 @@ void read_message(struct message *ms)
     }
     ms->body[i] = '\0';
   }
-
 }
 
 uint8_t string_len(char *str)
@@ -69,26 +69,27 @@ uint8_t string_len(char *str)
   return i;
 }
 
-
+/*Tested and working. The input string must end in '\0'. The header sent with it ends with '\0'.*/
 void send_message(char *str)
 {
   uint8_t i;
-  char message_header[MAX_HEADER_SIZE];
   uint8_t message_len;
+  char message_header[MAX_HEADER_SIZE];
   message_len = string_len(str);
 
   i = 0;
   while(message_len)
   {
-    message_header[MAX_HEADER_SIZE-i-1] = message_len % 10 + '0';
+    message_header[MAX_HEADER_SIZE-i-2] = message_len % 10 + '0';
     message_len = message_len / 10;
     i++;
   }
-  while(i < MAX_HEADER_SIZE)
+  while(i < MAX_HEADER_SIZE-1)
   {
-    message_header[MAX_HEADER_SIZE-i-1] = BLANKSPACE;
+    message_header[MAX_HEADER_SIZE-i-2] = BLANKSPACE;
     i++;
   }
+  message_header[MAX_HEADER_SIZE-1] = '\0';
 
   Serial.print(message_header);
   Serial.print(str);

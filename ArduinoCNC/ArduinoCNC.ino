@@ -83,7 +83,6 @@ void loop() {
         delay(50);
         read_message(&msg1);  // Receive a message through serial. (Serial.read()).
         Serial.println("----------------");
-        send_message(msg1.body);
         is_command = TRUE;
 
     }
@@ -102,8 +101,7 @@ void loop() {
             y_coord = strtod(str_coordY, NULL);
             z_up(&ccs);
             run_mm(&ccs, x_coord, y_coord);
-            delay(500);
-            send_message(msg1.body); 
+            send_message(msg1.body);
         }
         else if(strcompare(str_3, "G01"))
         {
@@ -113,14 +111,12 @@ void loop() {
             y_coord = strtod(str_coordY, NULL);
             z_down(&ccs);
             run_mm(&ccs, x_coord, y_coord);
-            delay(500);
             send_message(msg1.body); 
         }
         else if(strcompare(str_3, "M30"))
         {
             z_up(&ccs);
-            run_mm(&ccs, 0, 0);
-            delay(500);
+            run_mm(&ccs, 0, 0);;
             send_message(msg1.body);
         }
         else

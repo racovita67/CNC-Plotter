@@ -4,10 +4,10 @@
 #include <Arduino.h>
 
 #ifndef BLANKSPACE
-#define BLANKSPACE ' '
+#define BLANKSPACE 32  // ASCII encoding for SPACE character.
 #endif
 
-#define MAX_HEADER_SIZE 2
+#define MAX_HEADER_SIZE 3  // Last Character is '\0'. So header size is actually 2.
 #define MAX_BODY_SIZE 50
 
 #ifndef TRUE
