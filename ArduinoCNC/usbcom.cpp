@@ -18,6 +18,7 @@ void str_slice(char *str1, char *str2, uint8_t start_pos, uint8_t end_pos)
   {
     str2[i] = str1[i+start_pos];
   }
+  str2[i] = '\0';
 }
 
 unsigned char strcompare(char *str1, char *str2)

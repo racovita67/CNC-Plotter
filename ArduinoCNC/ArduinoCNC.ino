@@ -82,6 +82,8 @@ void loop() {
         Serial available internal buffer.*/
         delay(50);
         read_message(&msg1);  // Receive a message through serial. (Serial.read()).
+        Serial.println("----------------");
+        send_message(msg1.body);
         is_command = TRUE;
 
     }
