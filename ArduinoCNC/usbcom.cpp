@@ -1,0 +1,95 @@
+#include "usbcom.h"
+
+// Returns first occurence of ch.
+uint8_t str_find(char *str1, uint8_t ch)
+{
+  uint8_t i = 0;
+  while(str1[i] != ch && str1[i] != '\0')
+  {
+    i++;
+  }
+  return i;
+}
+// Slices string 1 and stores result into string 2
+void str_slice(char *str1, char *str2, uint8_t start_pos, uint8_t end_pos)
+{
+  uint8_t i;
+  for(i = 0; i < end_pos-start_pos; i++)
+  {
+    str2[i] = str1[i+start_pos];
+  }
+}
+
+unsigned char strcompare(char *str1, char *str2)
+{
+    unsigned char i = 0;
+    while((str1[i] == str2[i]) && (str1[i] != '\0'))
+    {
+      i++;
+    }
+        
+    if(str1[i] == '\0')
+        return TRUE;
+    else
+        return FALSE;
+}
+
+
+void read_message(struct message *ms)
+{
+  uint8_t i = 0;
+  uint8_t message_size = 0;
+  
+  for(i = 0; i < MAX_HEADER_SIZE; i++)
+  {
+    ms->header[i] = Serial.read();
+    if(ms->header[i] != ' ')
+    {
+      message_size = message_size*10 + ms->header[i] - '0';
+    }
+  }
+ 
+  if(message_size < MAX_BODY_SIZE-1)  // Last char is end of string '\0'.
+  {
+    for(i = 0; i < message_size; i++)
+    {
+      ms->body[i] = Serial.read();
+    }
+    ms->body[i] = '\0';
+  }
+
+}
+
+uint8_t string_len(char *str)
+{
+  uint8_t i = 0;
+  while(*(str+i) != '\0')
+    i++;
+  return i;
+}
+
+
+void send_message(char *str)
+{
+  uint8_t i;
+  char message_header[MAX_HEADER_SIZE];
+  uint8_t message_len;
+  message_len = string_len(str);
+
+  i = 0;
+  while(message_len)
+  {
+    message_header[MAX_HEADER_SIZE-i-1] = message_len % 10 + '0';
+    message_len = message_len / 10;
+    i++;
+  }
+  while(i < MAX_HEADER_SIZE)
+  {
+    message_header[MAX_HEADER_SIZE-i-1] = BLANKSPACE;
+    i++;
+  }
+
+  Serial.print(message_header);
+  Serial.print(str);
+  
+}

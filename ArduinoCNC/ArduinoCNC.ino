@@ -1,0 +1,130 @@
+#include "usbcom.h"
+#include "AccStep.h"
+#include "MultipleAccStep.h"
+
+struct StepperMotor stp1;
+struct StepperMotor stp2;
+struct StepperMotor stpz;
+struct CNC_Control_Steppers ccs;
+
+const int dirPin1 = 3;
+const int stepPin1 = 4;
+const int dirPin2 = 5;
+const int stepPin2 = 6;
+const int dirPinz = 2;
+const int stepPinz = 7;
+
+const int yms2 = 9;
+const int yms1 = 12;
+const int xms2 = 11;
+const int xms1 = 10;
+
+const int sleepPin = 8;
+
+struct message msg1;
+uint8_t is_command = FALSE;
+char str_3[3]; // First three characters out of a string.
+char str_coordX[10];
+char str_coordY[10];
+double x_coord;
+double y_coord;
+
+
+void setup() {
+    Serial.begin(115200);
+
+    pinMode(dirPin1, OUTPUT);
+    pinMode(stepPin1, OUTPUT);
+    pinMode(dirPin2, OUTPUT);
+    pinMode(stepPin2, OUTPUT);
+    pinMode(dirPinz, OUTPUT);
+    pinMode(stepPinz, OUTPUT);
+    pinMode(yms1, OUTPUT);
+    pinMode(xms1, OUTPUT);
+    pinMode(yms2, OUTPUT);
+    pinMode(xms2, OUTPUT);
+    pinMode(sleepPin, OUTPUT);
+
+    digitalWrite(sleepPin, HIGH);
+    
+    // Init stepper motor 1's struct
+    initStepperMotor(&stp1, 1.8, &dirPin1, &stepPin1);
+    setAcceleration(&stp1, 2000*1.8/360*2*PI);  //3000 acc...
+    setMaxSpeed(&stp1, 1000*1.8/360*2*PI);
+    setStartSpeed(&stp1, 400*1.8/360*2*PI);
+    setStopSpeed(&stp1, 400*1.8/360*2*PI);
+
+    // Init stepper motor 2's struct
+    initStepperMotor(&stp2, 1.8, &dirPin2, &stepPin2);
+    setAcceleration(&stp2, 2000*1.8/360*2*PI);
+    setMaxSpeed(&stp2, 1000*1.8/360*2*PI);
+    setStartSpeed(&stp2, 400*1.8/360*2*PI);
+    setStopSpeed(&stp2, 400*1.8/360*2*PI);
+
+    // Init stepper motor 3's struct
+    initStepperMotor(&stpz, 1.8, &dirPinz, &stepPinz);
+    setAcceleration(&stpz, 2000*1.8/360*2*PI);
+    setMaxSpeed(&stpz, 800*1.8/360*2*PI);
+    setStartSpeed(&stpz, 500*1.8/360*2*PI);
+    setStopSpeed(&stpz, 500*1.8/360*2*PI);
+
+    // Init CNC
+    init_CCS(&ccs, &stp1, &stp2, &stpz, &xms1, &xms2, &yms1, &yms2);
+
+    // Init other variables.
+    delay(500);
+}
+
+void loop() {
+    if(Serial.available())  // Check if there's something to receive.
+    {
+        /*Serial available means there's at least one byte to receive. Delay so we know for sure whole message has been received into
+        Serial available internal buffer.*/
+        delay(50);
+        read_message(&msg1);  // Receive a message through serial. (Serial.read()).
+        is_command = TRUE;
+
+    }
+    if(is_command == TRUE)
+    {
+        is_command = FALSE;
+        for(uint8_t i = 0 ; i < 3 ; i++)
+        {
+            str_3[i] = msg1.body[i];
+        }
+        if(strcompare(str_3, "G00"))
+        {   
+            str_slice(msg1.body, str_coordX, str_find(msg1.body, 'X') + 1, str_find(msg1.body, 'Y') - 1);
+            str_slice(msg1.body, str_coordY, str_find(msg1.body, 'Y') + 1, str_find(msg1.body, ';'));
+            x_coord = strtod(str_coordX, NULL);
+            y_coord = strtod(str_coordY, NULL);
+            z_up(&ccs);
+            run_mm(&ccs, x_coord, y_coord);
+            delay(500);
+            send_message(msg1.body); 
+        }
+        else if(strcompare(str_3, "G01"))
+        {
+            str_slice(msg1.body, str_coordX, str_find(msg1.body, 'X') + 1, str_find(msg1.body, 'Y') - 1);
+            str_slice(msg1.body, str_coordY, str_find(msg1.body, 'Y') + 1, str_find(msg1.body, ';'));
+            x_coord = strtod(str_coordX, NULL);
+            y_coord = strtod(str_coordY, NULL);
+            z_down(&ccs);
+            run_mm(&ccs, x_coord, y_coord);
+            delay(500);
+            send_message(msg1.body); 
+        }
+        else if(strcompare(str_3, "M30"))
+        {
+            z_up(&ccs);
+            run_mm(&ccs, 0, 0);
+            delay(500);
+            send_message(msg1.body);
+        }
+        else
+        {
+            send_message("unkown");
+        }
+    }
+
+}
