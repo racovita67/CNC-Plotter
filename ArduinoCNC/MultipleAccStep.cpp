@@ -1,10 +1,10 @@
 #include "MultipleAccStep.h"
 
 
-void init_CCS(struct CNC_Control_Steppers *ccs, struct StepperMotor *sm1, struct StepperMotor *sm2, struct StepperMotor *smz, const int *xms1, const int *xms2, const int *yms1, const int *yms2)
+void init_CCS(struct CNC_Control_Steppers *ccs, struct StepperMotor *smx, struct StepperMotor *smy, struct StepperMotor *smz, const int *xms1, const int *xms2, const int *yms1, const int *yms2)
 {
-    ccs->smv[0] = sm1;
-    ccs->smv[1] = sm2;
+    ccs->smv[0] = smx;
+    ccs->smv[1] = smy;
     ccs->smz = smz;
 
     ccs->x_microstepping = 1;
@@ -42,7 +42,7 @@ void run_mm(struct CNC_Control_Steppers *ccs, double x_target_mm, double y_targe
 {
     int32_t x_target;
     int32_t y_target;
-    //Set the amount of steps based on mm
+    //Set the amount of steps from mm
     x_target = round(x_target_mm/ccs->mm_per_step); // Transofmation of mm into steps
     y_target = -round(y_target_mm/ccs->mm_per_step); // Transformation of mm into steps
 
@@ -52,7 +52,8 @@ void run_mm(struct CNC_Control_Steppers *ccs, double x_target_mm, double y_targe
         Serial.print("Xtarget=");Serial.print(x_target);Serial.print("\tYtarget=");Serial.println(y_target);
         Serial.println("--run_mm end----");
     #endif
-    if(x_target == 0 && y_target == 0) //When coming home, do it one by one.
+    
+    if(x_target == 0 && y_target == 0) //When coming home, do it one axis at a time.
     {
         setTargetPositon(ccs->smv[0], 0);
         run(ccs->smv[0]);
@@ -60,8 +61,7 @@ void run_mm(struct CNC_Control_Steppers *ccs, double x_target_mm, double y_targe
         setTargetPositon(ccs->smv[1], 0);
         run(ccs->smv[1]);
     }
-
-    if(getCurrentPosition(ccs->smv[1]) == y_target)  // Line on X Axis
+    else if(getCurrentPosition(ccs->smv[1]) == y_target)  // Line on X Axis
     {
         setTargetPositon(ccs->smv[0], x_target);
         run(ccs->smv[0]);
@@ -86,7 +86,6 @@ void run_mm(struct CNC_Control_Steppers *ccs, double x_target_mm, double y_targe
             set_y_microstepping(ccs, 1);
             run_constant_speed(ccs);
         }
-
     }
 
 }
@@ -162,7 +161,7 @@ void set_y_microstepping(struct CNC_Control_Steppers *ccs, uint8_t microstep)
     }
 }
  
-// Restore microstepping not tested YET. Go on and test it dude.
+// Drawing slopes.
 void run_constant_speed(struct CNC_Control_Steppers *ccs)
 {
     uint8_t i;
@@ -287,7 +286,6 @@ void run_constant_speed(struct CNC_Control_Steppers *ccs)
     {
         ccs->smv[i]->start_speed = last_start_speed[i];
     }
-
 }
 
 
