@@ -1,26 +1,5 @@
 #include "usbcom.h"
 
-// Returns first occurence of ch.
-uint8_t str_find(char *str1, uint8_t ch)
-{
-  uint8_t i = 0;
-  while(str1[i] != ch && str1[i] != '\0')
-  {
-    i++;
-  }
-  return i;
-}
-// Slices string 1 and stores result into string 2
-void str_slice(char *str1, char *str2, uint8_t start_pos, uint8_t end_pos)
-{
-  uint8_t i;
-  for(i = 0; i < end_pos-start_pos; i++)
-  {
-    str2[i] = str1[i+start_pos];
-  }
-  str2[i] = '\0';
-}
-
 unsigned char strcompare(char *str1, char *str2)
 {
     unsigned char i = 0;
@@ -33,6 +12,36 @@ unsigned char strcompare(char *str1, char *str2)
         return TRUE;
     else
         return FALSE;
+}
+
+uint8_t string_len(char *str)
+{
+  uint8_t i = 0;
+  while(*(str+i) != '\0')
+    i++;
+  return i;
+}
+
+// Slices string 1 and stores result into string 2
+void str_slice(char *str1, char *str2, uint8_t start_pos, uint8_t end_pos)
+{
+  uint8_t i;
+  for(i = 0; i < end_pos-start_pos; i++)
+  {
+    str2[i] = str1[i+start_pos];
+  }
+  str2[i] = '\0';
+}
+
+// Returns first occurence of ch.
+uint8_t str_find(char *str1, uint8_t ch)
+{
+  uint8_t i = 0;
+  while(str1[i] != ch && str1[i] != '\0')
+  {
+    i++;
+  }
+  return i;
 }
 
 /*Tested and working. Both ms->header and ms->body end with '\0'.*/
@@ -49,7 +58,7 @@ void read_message(struct message *ms)
       message_size = message_size*10 + ms->header[i] - '0';
     }
   }
- ms->header[i] = '\0';
+  ms->header[i] = '\0';
 
   if(message_size < MAX_BODY_SIZE-1)  // Last char is end of string '\0'.
   {
@@ -61,13 +70,7 @@ void read_message(struct message *ms)
   }
 }
 
-uint8_t string_len(char *str)
-{
-  uint8_t i = 0;
-  while(*(str+i) != '\0')
-    i++;
-  return i;
-}
+
 
 /*Tested and working. The input string must end in '\0'. The header sent with it ends with '\0'.*/
 void send_message(char *str)
@@ -93,5 +96,4 @@ void send_message(char *str)
 
   Serial.print(message_header);
   Serial.print(str);
-  
 }
