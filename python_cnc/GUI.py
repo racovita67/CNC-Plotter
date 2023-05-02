@@ -2,12 +2,27 @@ import customtkinter
 import os
 from PIL import Image
 import tkinter
+from tkinter import filedialog
 from threading import Thread
 from time import sleep
+import GerberReader
 
 customtkinter.set_appearance_mode("System")  # Modes: "System" (standard), "Dark", "Light"
 customtkinter.set_default_color_theme("blue")  # Themes: "blue" (standard), "green", "dark-blue"
 image_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "gui_images")
+
+
+def write_file_into_textbox(filename, textbox):
+    # Read from file and save into TextBox.
+    if filename:  # Check if filename is not ''.
+        file = open(filename, 'r', encoding='utf-8')
+        file_line = file.readline()
+        textbox.configure(state='normal')  # Disable read-only mode
+        textbox.delete(1.0, tkinter.END)
+        while file_line != '':
+            textbox.insert(tkinter.INSERT, file_line)
+            file_line = file.readline()
+        textbox.configure(state='disabled')  # Enable read-only mode
 
 
 class DynamicRadioButtonMenuFrame(customtkinter.CTkFrame):
@@ -143,6 +158,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
                                                              border_color="grey85")
             self.loadgerber_button.grid(row=2, column=0, padx=10, pady=(0, 5))
 
+
         class ScrollableTextBoxFrame(customtkinter.CTkFrame):
             def __init__(self, master):
                 super().__init__(master)
@@ -152,7 +168,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
                 self.grid_columnconfigure(0, weight=1)
 
                 self.textbox = customtkinter.CTkTextbox(master=self, fg_color="transparent", width=160,
-                                                        activate_scrollbars=False, wrap=tkinter.NONE)
+                                                        activate_scrollbars=False, wrap=tkinter.NONE, state="disabled")
                 self.textbox.grid(row=0, column=0, padx=(2, 0), pady=(2, 0), sticky="nws")
 
                 # create X CTk scrollbar
@@ -173,26 +189,6 @@ class LeftMainFrame(customtkinter.CTkFrame):
                 self.ctk_textbox_yscrollbar.grid(row=0, column=1, padx=(0, 2), pady=(2,0), sticky="news")
                 # connect textbox scroll event to CTk scrollbar
                 self.textbox.configure(yscrollcommand=self.ctk_textbox_yscrollbar.set)
-
-                self.textbox.insert("0.0", "%TF.GenerationSoftware,KiCad,Pcbnew,7.0.2*%\n"
-                                                 "%TF.CreationDate,2023-04-28T18:46:36+03:00*%\n"
-                                                 "%TF.ProjectId,CommonEmiter,436f6d6d-6f6e-4456-9d69-7465722e6b69,rev?*%\n"
-                                                 "%TF.SameCoordinates,Original*%\n"
-                                                 "%TF.FileFunction,Copper,L1,Top*%\n"
-                                                 "%TF.FilePolarity,Positive*%\n"
-                                                 "%FSLAX46Y46*%\n"
-                                                 "G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*\n"
-                                                 "G04 Created by KiCad (PCBNEW 7.0.2) date 2023-04-28 18:46:36*\n"
-                                                 "%MOMM*%\n"
-                                                 "%LPD*%\n"
-                                                 "G01*\n"
-                                                 "G04 APERTURE LIST*\n"
-                                                 "%TA.AperFunction,ComponentPad*%\n"
-                                                 "%ADD10O,1.600000X1.600000*%\n"
-                                                 "%TD*%\n"
-                                                 "%TA.AperFunction,ComponentPad*%\n"
-                                                 "%ADD11C,1.600000*%\n")
-
 
     class InfoFrame(customtkinter.CTkFrame):
         """
@@ -271,9 +267,9 @@ class MiddleMainFrame(customtkinter.CTkFrame):
                                                   font=("Helvetica", 20, 'bold'))
         self.label_title.grid(row=0, column=0, padx=10, pady=(10, 0), sticky="news")
 
-        coordinate_canvas = self.CartesianSystemCanvas(self, background='grey5', highlightthickness=0,
+        self.coordinate_canvas = self.CartesianSystemCanvas(self, background='grey5', highlightthickness=0,
                                                   width=650, height=600, y_axis_divisions=11)
-        coordinate_canvas.grid(row=1, column=0, padx=20, pady=(10, 0), sticky="nw")
+        self.coordinate_canvas.grid(row=1, column=0, padx=20, pady=(10, 0), sticky="nw")
 
         self.label_end = customtkinter.CTkLabel(master=self, text="Current command:", fg_color="gray30",
                                                 corner_radius=6)
@@ -284,6 +280,7 @@ class MiddleMainFrame(customtkinter.CTkFrame):
             super().__init__(master, **kwargs)
             self.canvas_height = int(self.cget('height'))
             self.canvas_width = int(self.cget('width'))
+            self.line_ids = []
             # Create axes
             self.aboff = 0.08  # Axis Border Offset
             self.create_line(self.aboff * self.canvas_height, self.aboff * self.canvas_height,
@@ -357,16 +354,30 @@ class MiddleMainFrame(customtkinter.CTkFrame):
                 new_unit = y_segment_gap/10
                 (x, y) -> (aboff*self.canvas_height + new_unit * x, self.canvas_height*(1-aboff) - new_unit * y)
             """
-            # Test:
-            self.cartesiansys_create_line(35, 10, 10, 80)
 
         def cartesiansys_create_line(self, x1, y1, x2, y2, fill='grey90', width=2):
             new_unit = self.y_segment_gap / 10
-            self.create_line(self.aboff * self.canvas_height + new_unit * x1,
-                             self.canvas_height * (1 - self.aboff) - new_unit * y1,
-                             self.aboff * self.canvas_height + new_unit * x2,
-                             self.canvas_height * (1 - self.aboff) - new_unit * y2,
-                             fill=fill, width=width)
+            line_id = self.create_line(self.aboff * self.canvas_height + new_unit * x1,
+                                       self.canvas_height * (1 - self.aboff) - new_unit * y1,
+                                       self.aboff * self.canvas_height + new_unit * x2,
+                                       self.canvas_height * (1 - self.aboff) - new_unit * y2,
+                                       fill=fill, width=width)
+            self.line_ids.append(line_id)
+
+        def cartesiansys_create_oval(self, x1, y1, x2, y2, outline='grey90', width=2):
+            new_unit = self.y_segment_gap / 10
+            line_id = self.create_oval(self.aboff * self.canvas_height + new_unit * x1,
+                                       self.canvas_height * (1 - self.aboff) - new_unit * y1,
+                                       self.aboff * self.canvas_height + new_unit * x2,
+                                       self.canvas_height * (1 - self.aboff) - new_unit * y2,
+                                       outline=outline, width=width)
+            self.line_ids.append(line_id)
+
+        def place_origin(self, x, y, color='red', width=2):
+            size = 1.3
+            self.cartesiansys_create_line(x-size, y+size, x+size, y-size, color, width)
+            self.cartesiansys_create_line(x-size, y-size, x+size, y+size, color, width)
+            self.cartesiansys_create_oval(x-size, y+size, x+size, y-size, color, width)
 
 
 class RightMainFrame(customtkinter.CTkFrame):
@@ -522,6 +533,9 @@ class RightMainFrame(customtkinter.CTkFrame):
 
 
     class ConnectionStatusFrame(customtkinter.CTkFrame):
+        """
+        Inner class of RightMainFrame
+        """
         def __init__(self, master, title: str):
             super().__init__(master)
             self.grid_columnconfigure(1, weight=1)
@@ -577,8 +591,62 @@ class App(customtkinter.CTk):
         self.right_frame = RightMainFrame(self)
         self.right_frame.grid(row=0, column=2, padx=(5, 10), pady=10, sticky="nsew")
 
+        # Setting functions for buttons that modify widgets out of their frame
+        self.left_frame.gerberloader_frame.loadgerber_button.configure(command=self.command_load_gerber)
 
-if __name__ == "__main__":
-    app = App()
-    app.mainloop()
+    # Button commands that modify widgets in other parts of the program
+    def command_load_gerber(self):
+        """
+        Load Gerber(left frame) button changes the canvas from within middle frame
+        """
+        filetypes = (("gerber files", "*.gbr"),)
+        filename = tkinter.filedialog.askopenfilename(title="Open a file",
+                                                      initialdir=os.getcwd(),
+                                                      filetypes=filetypes)
+        if filename:
+            write_file_into_textbox(filename, self.left_frame.gerberloader_frame.scframe.textbox)
+            gerber_cmd = ""
+            gCE = GerberReader.GerberCommandExtractor()
+            gSP = GerberReader.GerberSyntaxParser()
+
+            gcode_path = "g_code.txt"  # Init gcode file path
+
+            gSP.create_gcode_file(gcode_path)  # Gerber Parser + G Code file
+            gSP.init_gcode_file()
+
+            gCE.open_gerber_file(filename)
+            while gerber_cmd != 'EOF':
+                gerber_cmd = gCE.get_command()
+                if gerber_cmd != 'EOF':
+                    block = gSP.syntax_parser(gerber_cmd)
+                    if block:
+                        gSP.write_gcode_block(block)
+            gSP.close_gcode_file()  # Gerber successfully parsed into G Code.
+
+            write_file_into_textbox(gcode_path, self.left_frame.gerberloader_frame.scframe2.textbox)
+
+            # Draw on graph
+            for id in self.middle_frame.coordinate_canvas.line_ids:
+                self.middle_frame.coordinate_canvas.delete(id)
+            offset_x = 60
+            offset_y = 60
+            self.middle_frame.coordinate_canvas.place_origin(offset_x,offset_y)
+            ccx = 0 + offset_x  # Current Coord X
+            ccy = 0 + offset_y  # Current Coord Y
+            file = open(gcode_path, 'r', encoding='utf-8')
+            block = file.readline()
+            while block != '':
+                if len(block) > 2:
+                    if block[0:3] == "G00":
+                        ccx = float(block[block.find("X") + 1: block.find("Y") - 1]) + offset_x
+                        ccy = float(block[block.find("Y") + 1: block.find(";")]) + offset_y
+                    if block[0:3] == "G01":
+                        new_ccx = float(block[block.find("X") + 1: block.find("Y") - 1]) + offset_x
+                        new_ccy = float(block[block.find("Y") + 1: block.find(";")]) + offset_y
+                        self.middle_frame.coordinate_canvas.cartesiansys_create_line(ccx, ccy, new_ccx, new_ccy)
+                        ccx = new_ccx
+                        ccy = new_ccy
+                block = file.readline()
+            file.close()
+
 
