@@ -8,10 +8,10 @@ struct StepperMotor stp2;
 struct StepperMotor stpz;
 struct CNC_Control_Steppers ccs;
 
-const int dirPin1 = 3;
-const int stepPin1 = 4;
-const int dirPin2 = 5;
-const int stepPin2 = 6;
+const int dirPinx = 3;
+const int stepPinx = 4;
+const int dirPiny = 5;
+const int stepPiny = 6;
 const int dirPinz = 2;
 const int stepPinz = 7;
 
@@ -34,10 +34,10 @@ double y_coord;
 void setup() {
     Serial.begin(115200);
 
-    pinMode(dirPin1, OUTPUT);
-    pinMode(stepPin1, OUTPUT);
-    pinMode(dirPin2, OUTPUT);
-    pinMode(stepPin2, OUTPUT);
+    pinMode(dirPinx, OUTPUT);
+    pinMode(stepPinx, OUTPUT);
+    pinMode(dirPiny, OUTPUT);
+    pinMode(stepPiny, OUTPUT);
     pinMode(dirPinz, OUTPUT);
     pinMode(stepPinz, OUTPUT);
     pinMode(yms1, OUTPUT);
@@ -49,14 +49,14 @@ void setup() {
     digitalWrite(sleepPin, HIGH);
     
     // Init stepper motor 1's struct
-    initStepperMotor(&stp1, 1.8, &dirPin1, &stepPin1);
+    initStepperMotor(&stp1, 1.8, &dirPinx, &stepPinx);
     setAcceleration(&stp1, 2000*1.8/360*2*PI);  //3000 acc...
     setMaxSpeed(&stp1, 1000*1.8/360*2*PI);
     setStartSpeed(&stp1, 400*1.8/360*2*PI);
     setStopSpeed(&stp1, 400*1.8/360*2*PI);
 
     // Init stepper motor 2's struct
-    initStepperMotor(&stp2, 1.8, &dirPin2, &stepPin2);
+    initStepperMotor(&stp2, 1.8, &dirPiny, &stepPiny);
     setAcceleration(&stp2, 2000*1.8/360*2*PI);
     setMaxSpeed(&stp2, 1000*1.8/360*2*PI);
     setStartSpeed(&stp2, 400*1.8/360*2*PI);
@@ -75,7 +75,6 @@ void setup() {
     // Init other variables.
     delay(500);
 }
-char var1[10];char var2[10];
 void loop() {
     if(Serial.available())  // Check if there's something to receive.
     {
@@ -108,9 +107,7 @@ void loop() {
         else if(strcompare(str_3, "G01"))
         {
             str_slice(msg1.body, str_coordX, str_find(msg1.body, 'X') + 1, str_find(msg1.body, 'Y') - 1);
-            y_coord = strtod(str_coordY, NULL);
             str_slice(msg1.body, str_coordY, str_find(msg1.body, 'Y') + 1, str_find(msg1.body, ';'));
-            char var[20];
             x_coord = strtod(str_coordX, NULL);
             y_coord = strtod(str_coordY, NULL);
             z_down(&ccs);

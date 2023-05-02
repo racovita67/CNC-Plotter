@@ -5,11 +5,8 @@ import GerberReader
 from threading import Thread
 
 # Init Gerber Command extractor and Gerber Parser to G Code
-gerber_pathlist = ["C:\_DiskD\_RMPj\CNC_Plotter\Circuite\S\hello\pcb\hello-F_Cu.gbr",
-                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\gerber\Drawing-F_Cu.gbr",
-                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\AmplificatorInversor\pcb\AmplificatorInversor-F_Cu.gbr",
-                   "C:\_DiskD\_RMPj\CNC_Plotter\Circuite\CommonEmiter\CommonEmiter-F_Cu.gbr"]
-gerber_path = gerber_pathlist[3]
+gerber_pathlist = ["C:\_DiskD\_RMPj\KiCad\CommonEmiter\CommonEmiter-F_Cu.gbr"]
+gerber_path = gerber_pathlist[0]
 gerber_cmd = ""
 gCE = GerberReader.GerberCommandExtractor()
 gSP = GerberReader.GerberSyntaxParser()
@@ -34,7 +31,7 @@ key = False
 def get_input_thread():
     global key
     while True:
-        input('(!) ENTER A KEY TO START/PAUSE PROGRAM (!)')
+        input('(!) ENTER A KEY TO START/PAUSE PROGRAM (!)\n')
         if key is True:
             key = False
         else:

@@ -66,8 +66,8 @@ class ArduinoSerialCom:
             self._start_receive_thread()
             self.is_connected = True
         except serial.serialutil.SerialException:
-            print("Unable to connect to Arduino.")
-            self.is_connected = False
+             print("Unable to connect to Arduino.")
+             self.is_connected = False
 
     def _process_message(self, msg: str):
         header = str(len(msg))
@@ -77,6 +77,7 @@ class ArduinoSerialCom:
     def send_message(self, msg):
         """
         Send a message through serial to Arduino. The other side must be receiving.
+        They must be checking for Serial.available().
         """
         msg = self._process_message(msg)
         try:
