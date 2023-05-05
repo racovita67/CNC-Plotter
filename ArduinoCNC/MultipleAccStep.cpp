@@ -13,10 +13,26 @@ void init_CCS(struct CNC_Control_Steppers *ccs, struct StepperMotor *smx, struct
     ccs->yms1 = yms1;
     ccs->xms2 = xms2;
     ccs->yms2 = yms2;
-    digitalWrite(*(ccs->xms1), LOW);
-    digitalWrite(*(ccs->xms2), LOW);
-    digitalWrite(*(ccs->yms1), LOW);
-    digitalWrite(*(ccs->yms2), LOW);
+    if(SHIFTREG_MSPINS == 0)
+    {
+        pinMode(*(ccs->xms1), OUTPUT);
+        pinMode(*(ccs->xms2), OUTPUT);
+        pinMode(*(ccs->yms1), OUTPUT);
+        pinMode(*(ccs->yms2), OUTPUT);
+        digitalWrite(*(ccs->xms1), LOW);
+        digitalWrite(*(ccs->xms2), LOW);
+        digitalWrite(*(ccs->yms1), LOW);
+        digitalWrite(*(ccs->yms2), LOW);
+    }
+    else if(SHIFTREG_MSPINS == 1)
+    {
+        sr_reset_bit(*(ccs->xms1));
+        sr_reset_bit(*(ccs->xms2));
+        sr_reset_bit(*(ccs->yms1));
+        sr_reset_bit(*(ccs->yms2));
+        sr_writemask();
+    }
+
 
     ccs->mm_per_step = MILIMETERS_PER_REV/(2*PI/ccs->smv[0]->alpha);
 }
@@ -107,26 +123,62 @@ void set_x_microstepping(struct CNC_Control_Steppers *ccs, uint8_t microstep)
         if(microstep == 1)
         {
             ccs->x_microstepping = 1;
-            digitalWrite(*(ccs->xms1), LOW);
-            digitalWrite(*(ccs->xms2), LOW);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->xms1), LOW);
+                digitalWrite(*(ccs->xms2), LOW);
+            }
+            else if(SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->xms1), LOW);
+                sr_writestate(*(ccs->xms2), LOW);
+            }
+
         }
         else if(microstep == 2)
         {
             ccs->x_microstepping = 2;
-            digitalWrite(*(ccs->xms1), HIGH);
-            digitalWrite(*(ccs->xms2), LOW);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->xms1), HIGH);
+                digitalWrite(*(ccs->xms2), LOW);
+            }
+
+            else if(SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->xms1), HIGH);
+                sr_writestate(*(ccs->xms2), LOW);
+            }
         }
         else if(microstep == 4)
         {
             ccs->x_microstepping = 4;
-            digitalWrite(*(ccs->xms1), LOW);
-            digitalWrite(*(ccs->xms2), HIGH);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->xms1), LOW);
+                digitalWrite(*(ccs->xms2), HIGH);
+            }
+
+            else if(SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->xms1), LOW);
+                sr_writestate(*(ccs->xms2), HIGH);
+            }
         }
         else if(microstep == 8)
         {
             ccs->x_microstepping = 8;
-            digitalWrite(*(ccs->xms1), HIGH);
-            digitalWrite(*(ccs->xms2), HIGH);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->xms1), HIGH);
+                digitalWrite(*(ccs->xms2), HIGH);
+            }
+
+            else if(SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->xms1), HIGH);
+                sr_writestate(*(ccs->xms2), HIGH);
+            }
         }
     }
 }
@@ -137,26 +189,58 @@ void set_y_microstepping(struct CNC_Control_Steppers *ccs, uint8_t microstep)
         if(microstep == 1)
         {
             ccs->y_microstepping = 1;
-            digitalWrite(*(ccs->yms1), LOW);
-            digitalWrite(*(ccs->yms2), LOW);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->yms1), LOW);
+                digitalWrite(*(ccs->yms2), LOW);
+            }
+            else if (SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->yms1), LOW);
+                sr_writestate(*(ccs->yms2), LOW);
+            }
         }
         else if(microstep == 2)
         {
             ccs->y_microstepping = 2;
-            digitalWrite(*(ccs->yms1), HIGH);
-            digitalWrite(*(ccs->yms2), LOW);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->yms1), HIGH);
+                digitalWrite(*(ccs->yms2), LOW);
+            }
+            else if (SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->yms1), HIGH);
+                sr_writestate(*(ccs->yms2), LOW);
+            }
         }
         else if(microstep == 4)
         {
             ccs->y_microstepping = 4;
-            digitalWrite(*(ccs->yms1), LOW);
-            digitalWrite(*(ccs->yms2), HIGH);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->yms1), LOW);
+                digitalWrite(*(ccs->yms2), HIGH);
+            }
+            else if (SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->yms1), LOW);
+                sr_writestate(*(ccs->yms2), HIGH);
+            }
         }
         else if(microstep == 8)
         {
             ccs->y_microstepping = 8;
-            digitalWrite(*(ccs->yms1), HIGH);
-            digitalWrite(*(ccs->yms2), HIGH);
+            if(SHIFTREG_MSPINS == 0)
+            {
+                digitalWrite(*(ccs->yms1), HIGH);
+                digitalWrite(*(ccs->yms2), HIGH);
+            }
+            else if (SHIFTREG_MSPINS == 1)
+            {
+                sr_writestate(*(ccs->yms1), HIGH);
+                sr_writestate(*(ccs->yms2), HIGH);
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "usbcom.h"
+#include "srioexp.h"
 #include "AccStep.h"
 #include "MultipleAccStep.h"
 #include <string.h>
@@ -8,19 +9,21 @@ struct StepperMotor stp2;
 struct StepperMotor stpz;
 struct CNC_Control_Steppers ccs;
 
-const int dirPinx = 3;
-const int stepPinx = 4;
-const int dirPiny = 5;
-const int stepPiny = 6;
-const int dirPinz = 2;
-const int stepPinz = 7;
+const int stepPinx = 2;
+const int stepPiny = 3;
+const int stepPinz = 4;
+const int dirPinx = SR_PIN_0;
+const int dirPiny = SR_PIN_1;
+const int dirPinz = SR_PIN_2;
+const int xms1 = SR_PIN_3;
+const int xms2 = SR_PIN_4;
+const int yms1 = SR_PIN_5;
+const int yms2 = SR_PIN_6;
+const int sleepPin = SR_PIN_7;
 
-const int yms2 = 9;
-const int yms1 = 12;
-const int xms2 = 11;
-const int xms1 = 10;
-
-const int sleepPin = 8;
+const int serPin = 10;
+const int srclkPin = 12;
+const int oePin = 11;
 
 struct message msg1;
 uint8_t is_command = FALSE;
@@ -34,19 +37,8 @@ double y_coord;
 void setup() {
     Serial.begin(115200);
 
-    pinMode(dirPinx, OUTPUT);
-    pinMode(stepPinx, OUTPUT);
-    pinMode(dirPiny, OUTPUT);
-    pinMode(stepPiny, OUTPUT);
-    pinMode(dirPinz, OUTPUT);
-    pinMode(stepPinz, OUTPUT);
-    pinMode(yms1, OUTPUT);
-    pinMode(xms1, OUTPUT);
-    pinMode(yms2, OUTPUT);
-    pinMode(xms2, OUTPUT);
-    pinMode(sleepPin, OUTPUT);
-
-    digitalWrite(sleepPin, HIGH);
+    sr_pinConfig(&serPin, &srclkPin, &oePin);
+    sr_writestate(sleepPin, HIGH);
     
     // Init stepper motor 1's struct
     initStepperMotor(&stp1, 1.8, &dirPinx, &stepPinx);

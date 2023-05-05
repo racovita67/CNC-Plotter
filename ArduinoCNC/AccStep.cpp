@@ -21,6 +21,13 @@ void initStepperMotor(struct StepperMotor *sm, double alpha, const int *dirPin, 
     sm->direction = DIRECTION_CCW;
     sm->start_speed = 0;
     sm->stop_speed = 0;
+
+    // Init pins arduino
+    pinMode(*stepPin, OUTPUT);
+    if(SHIFTREG_DIRPINS == 0)
+    {
+       pinMode(*dirPin, OUTPUT); 
+    }
     
 }
 
@@ -246,7 +253,14 @@ bool step(struct StepperMotor *sm)
 
 void stepSignal(struct StepperMotor *sm)
 {
-    digitalWrite(*(sm->dirPin), sm->direction);
+    if(SHIFTREG_DIRPINS == 1)
+    {
+        sr_writestate(*(sm->dirPin), sm->direction);
+    }
+    else if(SHIFTREG_DIRPINS == 0)
+    {
+        digitalWrite(*(sm->dirPin), sm->direction);
+    }
     digitalWrite(*(sm->stepPin), HIGH);
 
     delayMicroseconds(sm->minPulseWidth);

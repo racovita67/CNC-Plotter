@@ -18,6 +18,10 @@
 #define MAX_CONSTANT_SPEED 900*1.8/360*2*PI  // Used in run_constant_speed()
 #define MAX_MS 8 // Maximum microstepping value.
 
+#ifndef SHIFTREG_MSPINS
+#define SHIFTREG_MSPINS 1
+#endif
+
 struct CNC_Control_Steppers
 {
     struct StepperMotor *smv[STEPPER_N]; // X axis stepper is smv[0], Y axis stepper is smv[1]

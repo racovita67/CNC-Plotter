@@ -2,10 +2,12 @@
 #define AccStep_h
 
 #include "stdint.h"
+#include "srioexp.h"
 #include "Arduino.h"
 
 #define DIRECTION_CW HIGH
 #define DIRECTION_CCW LOW
+#define SHIFTREG_DIRPINS 1  // 1 means you control direction pins through a shift register. 0 if not.
 
 struct StepperMotor
 {
