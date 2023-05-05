@@ -10,6 +10,7 @@ import GerberReader
 customtkinter.set_appearance_mode("System")  # Modes: "System" (standard), "Dark", "Light"
 customtkinter.set_default_color_theme("blue")  # Themes: "blue" (standard), "green", "dark-blue"
 image_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "gui_images")
+gcode_path = "g_code.txt"  # Init gcode file path
 
 
 def write_file_into_textbox(filename, textbox):
@@ -245,15 +246,37 @@ class LeftMainFrame(customtkinter.CTkFrame):
             self.frame_numbers.grid_columnconfigure((0, 1), weight=1)
             self.frame_numbers.grid(row=0, column=0, padx=0, pady=(0, 2), sticky="new")
 
-            self.label_currentpos = customtkinter.CTkLabel(master=self.frame_numbers, text="12.535",
+            self.label_currentpos = customtkinter.CTkLabel(master=self.frame_numbers, text="0.000",
                                                            font=("Helvetica", 15, 'bold'),
                                                            height=self.title_label.cget("height") - 8, width=75)
             self.label_currentpos.grid(row=0, column=0, pady=1, sticky="nsew")
 
-            self.label_targetpos = customtkinter.CTkLabel(master=self.frame_numbers, text="-1.240",
+            self.label_targetpos = customtkinter.CTkLabel(master=self.frame_numbers, text="0.000",
                                                           font=("Helvetica", 15, 'bold'),
                                                           height=self.title_label.cget("height") - 8, width=75)
             self.label_targetpos.grid(row=0, column=1, padx=(0, 2), pady=1, sticky="nsew")
+
+        def x_update_pos(self, old_val, new_val):
+                if new_val[0:3] == "G00" or new_val[0:3] == "G01":
+                    xval = new_val[new_val.find("X") + 1: new_val.find("Y") - 1]
+                    self.label_currentpos.configure(text = self.label_targetpos.cget('text'))
+                    self.label_targetpos.configure(text=xval)
+
+        def y_update_pos(self, old_val, new_val):
+            if new_val[0:3] == "G00" or new_val[0:3] == "G01":
+                yval = new_val[new_val.find("Y") + 1: new_val.find(";")]
+                self.label_currentpos.configure(text=self.label_targetpos.cget('text'))
+                self.label_targetpos.configure(text=yval)
+
+        def z_update_pos(self, old_val, new_val):
+            if new_val[0:3] == "G00":
+                zval = "0.000"
+                self.label_currentpos.configure(text = self.label_targetpos.cget('text'))
+                self.label_targetpos.configure(text=zval)
+            elif new_val[0:3] == "G01":
+                zval = "20.000"
+                self.label_currentpos.configure(text=self.label_targetpos.cget('text'))
+                self.label_targetpos.configure(text=zval)
 
 
 class MiddleMainFrame(customtkinter.CTkFrame):
@@ -272,8 +295,11 @@ class MiddleMainFrame(customtkinter.CTkFrame):
         self.coordinate_canvas.grid(row=1, column=0, padx=20, pady=(10, 0), sticky="nw")
 
         self.label_end = customtkinter.CTkLabel(master=self, text="Current command:", fg_color="gray30",
-                                                corner_radius=6)
+                                                corner_radius=6, font=("Helvetica", 12, "bold"))
         self.label_end.grid(row=2, column=0, padx=10, pady=(10, 20), sticky="news")
+
+    def change_label_end(self, old_val, new_val):
+        self.label_end.configure(text=f"Current command:{new_val[:-1]}")
 
     class CartesianSystemCanvas(customtkinter.CTkCanvas):
         def __init__(self, master, y_axis_divisions=10, **kwargs):
@@ -427,7 +453,11 @@ class RightMainFrame(customtkinter.CTkFrame):
     class ManualCommandsFrame(customtkinter.CTkFrame):
         def __init__(self, master):
             super().__init__(master)
-
+            self.dict_moveval={0: 0.1,
+                               0.25: 0.5,
+                               0.5: 1,
+                               0.75: 5,
+                               1: 10}
             self.grid_columnconfigure(0, weight=1)
 
             self.label_title = customtkinter.CTkLabel(master=self, text="Manual Commands", fg_color="transparent",
@@ -476,6 +506,9 @@ class RightMainFrame(customtkinter.CTkFrame):
             self.slider_1.grid(row=3, column=0, columnspan=5, padx=10, pady=3, sticky="new")
             self.slider_1.configure(command=self.progressbar.set)
 
+        def get_move_value(self):
+            return self.slider_1.get()
+
         class ButtomVectorFrame(customtkinter.CTkFrame):
             def __init__(self, master):
                 super().__init__(master)
@@ -483,17 +516,17 @@ class RightMainFrame(customtkinter.CTkFrame):
                 self.grid_columnconfigure(1, weight=1)
                 self.grid_rowconfigure(0, weight=1)
                 self.up_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "up_white.png")),
-                                                        size=(25, 25))
+                                                       size=(25, 25))
                 self.left_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "left_white.png")),
-                                                        size=(25, 25))
+                                                         size=(25, 25))
                 self.right_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "right_white.png")),
-                                                        size=(25, 25))
+                                                          size=(25, 25))
                 self.down_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "down_white.png")),
-                                                        size=(25, 25))
+                                                         size=(25, 25))
                 self.zup_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "z_up.png")),
                                                         size=(25, 25))
                 self.zdown_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "z_down.png")),
-                                                        size=(25, 25))
+                                                          size=(25, 25))
                 self.up_button = customtkinter.CTkButton(master=self,
                                                          width=50, height=50, font=('Calibri', 10, "bold"),
                                                          image=self.up_image, compound="top",
@@ -545,6 +578,8 @@ class RightMainFrame(customtkinter.CTkFrame):
                                                     size=(45, 45))
             self.no_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "close.png")),
                                                     size=(13, 13))
+            self.ck_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "checkmark.png")),
+                                                    size=(13, 13))
             self.label_constatus = customtkinter.CTkLabel(master=self, text=title,
                                                           fg_color="transparent", font=("Helvetica", 20, 'bold'))
             self.label_constatus.grid(row=0, column=0, columnspan=3, padx=10, sticky="new")
@@ -566,6 +601,13 @@ class RightMainFrame(customtkinter.CTkFrame):
             self.usb_label = customtkinter.CTkLabel(master=self, image=self.usb_image, text="", bg_color="transparent")
             self.usb_label.grid(row=1, column=2, rowspan=2, padx=(0, 3), pady=(0, 5), sticky="en")
 
+        def show_is_connected(self, oldval, newval):
+            if newval is True:
+                self.y_label.configure(image=self.ck_image)
+            else:
+                self.y_label.configure(image=self.no_image)
+
+
 
 class App(customtkinter.CTk):
 
@@ -583,7 +625,7 @@ class App(customtkinter.CTk):
         self.grid_rowconfigure(0, weight=1)
 
         self.left_frame = LeftMainFrame(self)
-        self.left_frame.grid(row=0, column=0, padx=(10, 5), pady=10, sticky="nswe")
+        self.left_frame.grid(row=0, column=0, padx=(10, 5), pady=10, sticky="nsew")
 
         self.middle_frame = MiddleMainFrame(self)
         self.middle_frame.grid(row=0, column=1, padx=5, pady=10, sticky="nsew")
@@ -608,8 +650,6 @@ class App(customtkinter.CTk):
             gerber_cmd = ""
             gCE = GerberReader.GerberCommandExtractor()
             gSP = GerberReader.GerberSyntaxParser()
-
-            gcode_path = "g_code.txt"  # Init gcode file path
 
             gSP.create_gcode_file(gcode_path)  # Gerber Parser + G Code file
             gSP.init_gcode_file()
