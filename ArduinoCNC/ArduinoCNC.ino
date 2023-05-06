@@ -12,7 +12,7 @@ struct CNC_Control_Steppers ccs;
 const int stepPinx = 2;
 const int stepPiny = 3;
 const int stepPinz = 4;
-const int dirPinx = SR_PIN_0;
+const int dirPinx = SR_PIN_0;  // Must use sr_writestate instead of DigitalWrite on these pins.
 const int dirPiny = SR_PIN_1;
 const int dirPinz = SR_PIN_2;
 const int xms1 = SR_PIN_3;
@@ -21,9 +21,9 @@ const int yms1 = SR_PIN_5;
 const int yms2 = SR_PIN_6;
 const int sleepPin = SR_PIN_7;
 
-const int serPin = 10;
-const int srclkPin = 12;
-const int oePin = 11;
+const int serPin = 5;
+const int srclkPin = 7;
+const int oePin = 6;
 
 struct message msg1;
 uint8_t is_command = FALSE;
