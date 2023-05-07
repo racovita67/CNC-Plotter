@@ -70,5 +70,13 @@ void read_message(struct message *ms);
 */
 void send_message(char *str);
 
+/*
+  Partially copy a string 
+  str1 = from string
+  str2 = tostring
+  str2 must be of length len+1 because of the need to store '\0'.s
+*/
+void pcopy_string(char *str1, char *str2, uint8_t len);
+
 
 #endif

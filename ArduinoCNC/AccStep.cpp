@@ -21,6 +21,7 @@ void initStepperMotor(struct StepperMotor *sm, double alpha, const int *dirPin, 
     sm->direction = DIRECTION_CCW;
     sm->start_speed = 0;
     sm->stop_speed = 0;
+    sm->interrupt_limit = NOT_AT_LIMIT;
 
     // Init pins arduino
     pinMode(*stepPin, OUTPUT);
@@ -219,8 +220,9 @@ void run(struct StepperMotor *sm)
     
     while(distanceToGo(sm)!= 0)
     {
-        if(step(sm))
+        if(step(sm))  // Try and go for a step.
         {
+            
             computeCurrentSpeed(sm);
             if(sm->ft == 1E6)
             {
@@ -238,13 +240,20 @@ bool step(struct StepperMotor *sm)
     time = micros();
     if(time - sm->lastStepTime >= sm->delta_t)
     {
-        stepSignal(sm);
-            
+        if(sm->interrupt_limit == LIMIT_REACHED)  // Check if the angular position of the stepper reached its limit before stepping.
+        {
+            emergencyStop(sm);
+            return false;
+        }
+
+        stepSignal(sm);    
         sm->lastStepTime = time;
         if(distanceToGo(sm) > 0)
             sm->current_pos++;
         else
             sm->current_pos--;
+
+
         return true;
     }
     return false;
@@ -265,4 +274,12 @@ void stepSignal(struct StepperMotor *sm)
 
     delayMicroseconds(sm->minPulseWidth);
     digitalWrite(*(sm->stepPin), LOW);
+}
+
+
+void emergencyStop(struct StepperMotor *sm)
+{
+    sm->target_pos = sm->current_pos;
+    sm->n_i = 0;
+    sm->speed = 0;
 }

@@ -6,6 +6,7 @@ void init_CCS(struct CNC_Control_Steppers *ccs, struct StepperMotor *smx, struct
     ccs->smv[0] = smx;
     ccs->smv[1] = smy;
     ccs->smz = smz;
+    ccs->emergencyMM = 5;
 
     ccs->x_microstepping = 1;
     ccs->y_microstepping = 1;
@@ -33,8 +34,35 @@ void init_CCS(struct CNC_Control_Steppers *ccs, struct StepperMotor *smx, struct
         sr_writemask();
     }
 
-
     ccs->mm_per_step = MILIMETERS_PER_REV/(2*PI/ccs->smv[0]->alpha);
+}
+
+
+int32_t mmToSteps(struct CNC_Control_Steppers *ccs, double mm)
+{
+    return round(mm/ccs->mm_per_step);
+}
+
+void emergencyRun(struct CNC_Control_Steppers *ccs)
+{
+    uint8_t i;
+    for(i=0; i<STEPPER_N ; i++)
+    {
+        if(ccs->smv[i]->interrupt_limit == LIMIT_REACHED)
+        {
+            ccs->smv[i]->interrupt_limit = NOT_AT_LIMIT;
+            if(ccs->smv[i]->direction == DIRECTION_CCW)
+            {
+                setTargetPositon(ccs->smv[i], getCurrentPosition(ccs->smv[i]) + mmToSteps(ccs, ccs->emergencyMM));
+                run(ccs->smv[i]);
+            }
+            else if(ccs->smv[i]->direction == DIRECTION_CW)
+            {
+                setTargetPositon(ccs->smv[i], getCurrentPosition(ccs->smv[i]) - mmToSteps(ccs, ccs->emergencyMM));
+                run(ccs->smv[i]);
+            }
+        }
+    }
 }
 
 void z_down(struct CNC_Control_Steppers *ccs)

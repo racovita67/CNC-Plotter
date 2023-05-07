@@ -97,3 +97,13 @@ void send_message(char *str)
   Serial.print(message_header);
   Serial.print(str);
 }
+
+void pcopy_string(char *str1, char *str2, uint8_t len)
+{
+  uint8_t i;
+  for(i=0 ; i<len; i++)
+  {
+    str2[i] = str1[i];
+  }
+  str2[i] = '\0';
+}

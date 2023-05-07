@@ -9,6 +9,9 @@
 #define DIRECTION_CCW LOW
 #define SHIFTREG_DIRPINS 1  // 1 means you control direction pins through a shift register. 0 if not.
 
+#define NOT_AT_LIMIT 0
+#define LIMIT_REACHED 1
+
 struct StepperMotor
 {
     double alpha;
@@ -28,6 +31,7 @@ struct StepperMotor
     const int *stepPin;
     uint32_t minPulseWidth;
     bool direction;
+    volatile uint8_t interrupt_limit; // Make this variable true from interrupts only.
 
     // Newest implementations
     double start_speed;
@@ -76,4 +80,10 @@ double getAcceleration(struct StepperMotor *sm);
 double getMaxSpeed(struct StepperMotor *sm);
 
 int32_t getCurrentPosition(struct StepperMotor *sm);
+
+/*
+    Stop the stepper at the current position. No more movement allowed.
+*/
+void emergencyStop(struct StepperMotor *sm);
+
 #endif

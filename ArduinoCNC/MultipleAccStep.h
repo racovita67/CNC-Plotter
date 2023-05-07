@@ -13,7 +13,7 @@
 
 #define REPOSITION_SAFEMODE TRUE
 
-#define STEPPER_N 2 // 2 steppers make up XY Plane
+#define STEPPER_N 2 // 2 steppers make up XY Plane. Constant not meant to be changed ever.
 #define MILIMETERS_PER_REV 8  // Lead of the thread used in CNC.
 #define MAX_CONSTANT_SPEED 900*1.8/360*2*PI  // Used in run_constant_speed()
 #define MAX_MS 8 // Maximum microstepping value.
@@ -26,6 +26,8 @@ struct CNC_Control_Steppers
 {
     struct StepperMotor *smv[STEPPER_N]; // X axis stepper is smv[0], Y axis stepper is smv[1]
     struct StepperMotor *smz;  // Z stepper
+
+    uint8_t emergencyMM; // Amount of mm to go in the opposite direction in case limit was reached.
 
     /*A4988 Stepper Driver Parameters*/
     uint8_t x_microstepping; //Microstepping factor. From 1 to MAX_MS.
@@ -75,5 +77,11 @@ void run_slope(struct CNC_Control_Steppers *ccs);
 */
 void run_sync(struct CNC_Control_Steppers *ccs);
 
+/*
+    Move away from the CNC extremities. Should be called only when interrupt_limit == LIMIT_REACHED
+*/
+void emergencyRun(struct CNC_Control_Steppers *ccs);
+
+int32_t mmToSteps(struct CNC_Control_Steppers *ccs, double mm);
 
 #endif
