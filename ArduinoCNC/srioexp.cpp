@@ -79,3 +79,17 @@ void sr_writestate(uint8_t n_bit, uint8_t state)
         sr_resetnconfig_bit(n_bit);
     }
 }
+/*
+Test commands
+
+14G00 X0.0 Y0.0;
+
+15G00 X0.0 Y70.0;
+16G00 X0.0 Y-70.0;
+
+
+15G00 X70.0 Y0.0;
+16G00 X-70.0 Y0.0;
+17G00 X-100.0 Y0.0;
+
+*/
