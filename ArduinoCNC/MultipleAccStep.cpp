@@ -48,10 +48,10 @@ void emergencyRun(struct CNC_Control_Steppers *ccs)
     uint8_t i;
     for(i=0; i<STEPPER_N ; i++)
     {
-        if(ccs->smv[i]->interrupt_limit == LIMIT_REACHED)
+        if(ccs->smv[i]->interrupt_limit == LIMIT_REACHED)  // Find the motor that reached the limit.
         {
-            ccs->smv[i]->interrupt_limit = NOT_AT_LIMIT;
-            if(ccs->smv[i]->direction == DIRECTION_CCW)
+            ccs->smv[i]->interrupt_limit = NOT_AT_LIMIT;  // Reset flag so that motor is not stuck endlessly.
+            if(ccs->smv[i]->direction == DIRECTION_CCW)  // Verify which sensor fired by analysing the direction stepper was going...
             {
                 setTargetPositon(ccs->smv[i], getCurrentPosition(ccs->smv[i]) + mmToSteps(ccs, ccs->emergencyMM));
                 run(ccs->smv[i]);

@@ -124,18 +124,18 @@ void loop() {
             send_message(msg1.body);
         }
     }
-    if(stp1.interrupt_limit == LIMIT_REACHED)
+    if(stp1.interrupt_limit == LIMIT_REACHED)  // What to do when sensor detect that CNC reached it's limit
     {
-        detachInterrupt(digitalPinToInterrupt(interruptPinXAxis));
-        Serial.println("InterruptOnX");
-        delay(500);
-        emergencyRun(&ccs);
-        attachInterrupt(digitalPinToInterrupt(interruptPinXAxis), ISR_ContactDetection, CHANGE);
+        detachInterrupt(digitalPinToInterrupt(interruptPinXAxis));  // We've already got an interrupt for X axis, pause it a bit.
+        // Serial.println("InterruptOnX");  // Testing purposes
+        delay(500);  // Wait a bit, so that direction change won't happed instantaneously.
+        emergencyRun(&ccs);  // Take action for the detected emergency.
+        attachInterrupt(digitalPinToInterrupt(interruptPinXAxis), ISR_ContactDetection, CHANGE);  // Get ready for another interrupt from sensors.
     }
     if(stp2.interrupt_limit == LIMIT_REACHED)
     {
         detachInterrupt(digitalPinToInterrupt(interruptPinYAxis));
-        Serial.println("InterruptOnY");
+        // Serial.println("InterruptOnY");  // Testing purposes
         delay(500);
         emergencyRun(&ccs);
         attachInterrupt(digitalPinToInterrupt(interruptPinYAxis), ISR_ContactDetection, CHANGE);
@@ -145,9 +145,8 @@ void loop() {
 }
 
 void ISR_ContactDetection() {
-    //detachInterrupt(digitalPinToInterrupt(interruptPin));
-    if(digitalRead(interruptPinXAxis) == 0)
+    if(digitalRead(interruptPinXAxis) == 0)  // Falling edge detection for mechanical commutator on X Axis
         stp1.interrupt_limit = LIMIT_REACHED;
-    if(digitalRead(interruptPinYAxis) == 0)
+    if(digitalRead(interruptPinYAxis) == 0)  // Falling edge detection for SN04 sensors on Y axis
         stp2.interrupt_limit = LIMIT_REACHED;
 }

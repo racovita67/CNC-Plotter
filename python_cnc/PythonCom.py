@@ -11,37 +11,11 @@ from time import sleep
 import os
 
 
-class ObjectHoldingTheValue:
-    """
-    Makes it possible to call functions on variable change.
-    """
-    def __init__(self, initial_value):
-        self._value = initial_value
-        self._callbacks = []
-
-    @property
-    def value(self):
-        return self._value
-
-    @value.setter
-    def value(self, new_value):
-        old_value = self._value
-        self._value = new_value
-        self._notify_observers(old_value, new_value)
-
-    def _notify_observers(self, old_value, new_value):
-        for callback in self._callbacks:
-            callback(old_value, new_value)
-
-    def register_callback(self, callback):
-        self._callbacks.append(callback)
-
-
 class ArduinoSerialCom:
     def __init__(self, port: str, baudrate: int):
         self.HEADER_LENGTH = 2
         self.port = port
-        self.is_connected = ObjectHoldingTheValue(initial_value=False)
+        self.is_connected = False
         self.baudrate = baudrate
         self.arduino = None
         self.recv_msg = ""  # Last received message.
@@ -51,9 +25,10 @@ class ArduinoSerialCom:
         self.i_timeout = 0
         self.sleepval = 0.1
         self.time_threshold = 2  # The timeout in seconds.
+        self.filepath = ''
         self.file = None
         self.file_handle_pos = 0
-        self.block = ObjectHoldingTheValue(initial_value='')
+        self.block = ''
 
         # regular expression
         self.p_firstchar = re.compile(r'[ 0-9]')
@@ -89,32 +64,35 @@ class ArduinoSerialCom:
                     elif len(self.byte_stream) == self.HEADER_LENGTH + self.recv_len:
                         self.recv_msg = self.byte_stream[self.HEADER_LENGTH:].decode('utf-8')
                         self.byte_stream = bytearray()
-                        print(self.recv_msg)
+                        print(f"Received: '{self.recv_msg}' of len:{len(self.recv_msg)}")
                         self.full_message_recv = True
                 except UnicodeDecodeError:
                     # Cand se includ functiile de stepper motor, pentru un motiv sau altul se trimit gunoaie pe serial
                     self.byte_stream.pop()
                 except TypeError as e:
                     # Exception is sometimes risen when arduino is disconnected from USB port.
-                    self.is_connected.value = False
+                    self.is_connected = False
                     print(e)
 
     def _start_receive_thread(self):
         Thread(target=self.recv, daemon=True).start()
 
-    def connect(self):
+    def connect(self) -> bool:
         """
         For some reason the first message sent is never received by Arduino thus always send something when connecting
+        -- maybe because of the delay within the setup function.
+        Every function that might modify self.is_connected must return it.
         """
-        if self.is_connected.value is False:
+        if self.is_connected is False:
             try:
                 self.arduino = serial.Serial(port=self.port, baudrate=self.baudrate)
-                self.is_connected.value = True
+                self.is_connected = True
                 self._start_receive_thread()
                 self._send_start_message("START")
             except serial.serialutil.SerialException:
                 print("Unable to connect to Arduino.")
-                self.is_connected.value = False
+                self.is_connected = False
+        return self.is_connected
 
     def _process_message(self, msg: str):
         header = str(len(msg))
@@ -126,18 +104,18 @@ class ArduinoSerialCom:
         Send a message through serial to Arduino. The other side must be receiving.
         They must be checking for Serial.available().
         """
-        if self.is_connected.value:
+        if self.is_connected:
             msg = self._process_message(msg)
             try:
                 self.arduino.write(bytes(msg, 'utf-8'))
             except serial.serialutil.SerialException:
-                self.is_connected.value = False
+                self.is_connected = False
             time.sleep(0.05)
 
     def _send_start_message(self, msg):
         self.send_message(msg)
-        if self.is_connected.value:
-            while self.full_message_recv is False and self.is_connected.value is True:
+        if self.is_connected:
+            while self.full_message_recv is False and self.is_connected is True:
                 self.i_timeout += 1
                 sleep(self.sleepval)
                 if self.i_timeout >= self.time_threshold / self.sleepval:
@@ -155,8 +133,8 @@ class ArduinoSerialCom:
         Sends a message until you receive an acknowledgement from arduino or until arduino disconnects.
         """
         self.send_message(msg)
-        if self.is_connected.value:
-            while self.full_message_recv is False and self.is_connected.value is True:
+        if self.is_connected:
+            while self.full_message_recv is False and self.is_connected is True:
                 sleep(self.sleepval)
             else:
                 self.full_message_recv = False  # Reset flag signaling that we've used the received message.
@@ -165,6 +143,7 @@ class ArduinoSerialCom:
                     print(f"RECV: {self.recv_msg}, SENT: {msg}")
 
     def open_file(self, filename):
+        self.filepath = filename
         self.file = self.file = open(filename, 'r', encoding='utf-8')
 
     def send_fileline(self):
@@ -173,24 +152,33 @@ class ArduinoSerialCom:
             line out of it.
             Returns True if line was send succesfully and False if there's nothing else to send
         """
-        if self.file and self.is_connected.value:
-            self.block.value = self.file.readline()
-            if len(self.block.value) == 1:  # Ignore if you find only '\n'.
-                self.block.value = self.file.readline()
-            if self.block.value == '':
+        if self.file and self.is_connected:
+            self.block = self.file.readline()
+            if len(self.block) == 1:  # Ignore if you find only '\n'.
+                self.block = self.file.readline()
+            if self.block == '':
                 self.file.close()
                 self.file = None
                 self.file_handle_pos = 0
             else:
                 if os.name == 'nt':  # Windows uses \r\n thus need to add +1 at file_handle_pos.
-                    self.file_handle_pos += len(self.block.value) + 1
+                    self.file_handle_pos += len(self.block) + 1
                 else:
                     raise OSError("File handling is implemented only on Windows.")
-                self.send_message_ack(self.block.value[:-1])
+                self.send_message_ack(self.block[:-1])
+
+    def close_file(self, file):
+        if file:
+            self.file.close()
+            self.file = None
+
+    def restore_filehandle(self):
+        if self.file:
+            self.file.seek(self.file_handle_pos)
 
     def get_filehandler(self):
         return self.file_handle_pos
 
     def get_last_fileline(self):
-        return self.block.value
+        return self.block
 
