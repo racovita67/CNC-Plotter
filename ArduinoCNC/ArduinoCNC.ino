@@ -36,6 +36,9 @@ char str_coordX[13];  //Worst case: -1234.123456 -> 12 + '\0' -> 13
 char str_coordY[13];
 double x_coord;
 double y_coord;
+char str_emX[10] = "EMX";
+char str_emY[10] = "EMY";
+int32_t empos;
 
 
 void setup() {
@@ -76,7 +79,6 @@ void setup() {
     // Init other variables.
     delay(500);
 }
-uint8_t i = 0;
 void loop() {
     if(Serial.available())  // Check if there's something to receive.
     {
@@ -116,7 +118,7 @@ void loop() {
         else if(strcompare(str_3, "M30"))
         {
             z_up(&ccs);
-            run_mm(&ccs, 0, 0);;
+            run_mm(&ccs, 0, 0);
             send_message(msg1.body);
         }
         else
@@ -129,7 +131,9 @@ void loop() {
         detachInterrupt(digitalPinToInterrupt(interruptPinXAxis));  // We've already got an interrupt for X axis, pause it a bit.
         // Serial.println("InterruptOnX");  // Testing purposes
         delay(500);  // Wait a bit, so that direction change won't happed instantaneously.
-        emergencyRun(&ccs);  // Take action for the detected emergency.
+        empos = emergencyRun(&ccs);  // Take action for the detected emergency.
+        ui8_tostr(str_emX+3, empos);
+        send_message(str_emX);
         attachInterrupt(digitalPinToInterrupt(interruptPinXAxis), ISR_ContactDetection, CHANGE);  // Get ready for another interrupt from sensors.
     }
     if(stp2.interrupt_limit == LIMIT_REACHED)
@@ -137,7 +141,9 @@ void loop() {
         detachInterrupt(digitalPinToInterrupt(interruptPinYAxis));
         // Serial.println("InterruptOnY");  // Testing purposes
         delay(500);
-        emergencyRun(&ccs);
+        empos = emergencyRun(&ccs);
+        ui8_tostr(str_emY+3, empos);
+        send_message(str_emY);
         attachInterrupt(digitalPinToInterrupt(interruptPinYAxis), ISR_ContactDetection, CHANGE);
     }
     

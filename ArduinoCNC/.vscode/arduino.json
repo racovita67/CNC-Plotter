@@ -1,6 +1,0 @@
-{
-    "board": "arduino:avr:uno",
-    "programmer": "avrispmkii",
-    "port": "COM5",
-    "sketch": "ArduinoCNC.ino"
-}

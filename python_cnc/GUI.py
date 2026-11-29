@@ -11,6 +11,11 @@ customtkinter.set_default_color_theme("blue")  # Themes: "blue" (standard), "gre
 image_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "gui_images")
 gcode_path = "g_code.txt"  # Init gcode file path
 
+THEME_FILL_COLOR = "sea green"  # "sea green"
+THEME_BUTTON_BORDER_COLOR = "sea green"  # "grey85"
+THEME_SLIDER_COLOR = "sea green"
+THEME_PROGRESS_COLOR = "sea green"
+THEME_RADIOBTN_COLOR = "sea green"
 
 
 def write_file_into_textbox(filename, textbox):
@@ -45,7 +50,8 @@ class DynamicRadioButtonMenuFrame(customtkinter.CTkFrame):
             self.rb_frames.append(rb_frame)
 
             radio_button = customtkinter.CTkRadioButton(rb_frame, text=value, variable=self.radio_var, value=i,
-                                                        font=('Helvetica', 14, "bold"))
+                                                        font=('Helvetica', 14, "bold"), fg_color=THEME_RADIOBTN_COLOR,
+                                                        hover_color=THEME_RADIOBTN_COLOR)
             radio_button.grid(row=0, column=0, padx=10, pady=2, sticky="news")
             self.rfdict[rb_frame] = list()
             self.rfdict[rb_frame].append(radio_button)
@@ -106,11 +112,11 @@ class LeftMainFrame(customtkinter.CTkFrame):
         self.axis_label = customtkinter.CTkLabel(master=self.data_frame, text="Axis", font=("Helvetica", 10, 'bold'),
                                                  height=1)
         self.axis_label.grid(row=2, column=0, padx=(18, 0), sticky="nw")
-        self.currentpos_label = customtkinter.CTkLabel(master=self.data_frame, text="Current", font=("Helvetica", 10, 'bold'),
-                                                       height=1)
+        self.currentpos_label = customtkinter.CTkLabel(master=self.data_frame, text="Current",
+                                                       font=("Helvetica", 10, 'bold'), height=1)
         self.currentpos_label.grid(row=2, column=1, padx=(0, 47), sticky="nw")
-        self.targetpos_label = customtkinter.CTkLabel(master=self.data_frame, text="Target", font=("Helvetica", 10, 'bold'),
-                                                      height=1)
+        self.targetpos_label = customtkinter.CTkLabel(master=self.data_frame, text="Target",
+                                                      font=("Helvetica", 10, 'bold'), height=1)
         self.targetpos_label.grid(row=2, column=2, padx=(0, 35), sticky="nw")
 
         self.coordinate_frame_x = self.CoordinateFrame(self.data_frame, "X", corner_radius=0, fg_color="transparent")
@@ -152,18 +158,17 @@ class LeftMainFrame(customtkinter.CTkFrame):
             self.scframe2.grid(row=1, column=0, padx=5, pady=(0, 5), sticky="news")
 
             self.loadgerber_button = customtkinter.CTkButton(master=self,
-                                                             width=int(self.square_dim / 2), height=int(self.square_dim / 2),
+                                                             width=int(self.square_dim / 2),
+                                                             height=int(self.square_dim / 2),
                                                              image=self.upload_image, compound="top",
                                                              text="Load Gerber\n", fg_color='grey8',
                                                              font=("Helvetica", 11, 'bold'), border_width=1,
-                                                             border_color="grey85")
+                                                             border_color=THEME_BUTTON_BORDER_COLOR)
             self.loadgerber_button.grid(row=2, column=0, padx=10, pady=(0, 5))
-
 
         class ScrollableTextBoxFrame(customtkinter.CTkFrame):
             def __init__(self, master):
                 super().__init__(master)
-
                 # self.configure(corner_radius=0)
                 self.grid_rowconfigure(0, weight=1)
                 self.grid_columnconfigure(0, weight=1)
@@ -187,7 +192,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
                                                                          command=self.textbox.yview,
                                                                          orientation=tkinter.VERTICAL,
                                                                          width=12)
-                self.ctk_textbox_yscrollbar.grid(row=0, column=1, padx=(0, 2), pady=(2,0), sticky="news")
+                self.ctk_textbox_yscrollbar.grid(row=0, column=1, padx=(0, 2), pady=(2, 0), sticky="news")
                 # connect textbox scroll event to CTk scrollbar
                 self.textbox.configure(yscrollcommand=self.ctk_textbox_yscrollbar.set)
 
@@ -204,7 +209,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
             self.grid_rowconfigure(0, weight=1)
 
             self.title_label = customtkinter.CTkLabel(master=self,
-                                                      text=coordinate, fg_color="sea green", corner_radius=5,
+                                                      text=coordinate, fg_color=THEME_FILL_COLOR, corner_radius=5,
                                                       font=("Helvetica", 20, 'bold'), height=35)
             self.title_label.configure(width=self.title_label.cget("height"))
             self.title_label.grid(row=0, column=0, sticky="nsew")
@@ -234,7 +239,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
             self.grid_rowconfigure(0, weight=1)
 
             self.title_label = customtkinter.CTkLabel(master=self,
-                                                      text=coordinate, fg_color="sea green", corner_radius=5,
+                                                      text=coordinate, fg_color=THEME_FILL_COLOR, corner_radius=5,
                                                       font=("Helvetica", 20, 'bold'), height=35)
             self.title_label.configure(width=self.title_label.cget("height"))
             self.title_label.grid(row=0, column=0, sticky="nsew")
@@ -246,7 +251,8 @@ class LeftMainFrame(customtkinter.CTkFrame):
 
             self.frame_numbers = customtkinter.CTkFrame(master=self.frame_shadow, border_width=1, border_color="grey85",
                                                         corner_radius=0, fg_color="grey5")
-            self.frame_numbers.grid_columnconfigure((0, 1), weight=1)
+            self.frame_numbers.grid_columnconfigure(0, weight=1)
+            self.frame_numbers.grid_columnconfigure(1, weight=1)
             self.frame_numbers.grid(row=0, column=0, padx=0, pady=(0, 2), sticky="new")
 
             self.label_currentpos = customtkinter.CTkLabel(master=self.frame_numbers, text="0.000",
@@ -269,6 +275,7 @@ class LeftMainFrame(customtkinter.CTkFrame):
             labeltext = self.label_targetpos.cget('text')
             self.update_current_pos(labeltext)
 
+
 class MiddleMainFrame(customtkinter.CTkFrame):
     def __init__(self, master):
         super().__init__(master)
@@ -281,14 +288,15 @@ class MiddleMainFrame(customtkinter.CTkFrame):
         self.label_title.grid(row=0, column=0, padx=10, pady=(10, 0), sticky="news")
 
         self.coordinate_canvas = self.CartesianSystemCanvas(self, background='grey5', highlightthickness=0,
-                                                  width=650, height=600, y_axis_divisions=11)
+                                                            width=650, height=600, y_axis_divisions=11)
         self.coordinate_canvas.grid(row=1, column=0, padx=20, pady=(10, 0), sticky="nw")
 
         self.label_end = customtkinter.CTkLabel(master=self, text="Current command:", fg_color="gray30",
                                                 corner_radius=6, font=("Helvetica", 12, "bold"))
         self.label_end.grid(row=2, column=0, padx=10, pady=(10, 20), sticky="news")
 
-
+    def displayCurrentCommand(self, cmd: str):
+        self.label_end.configure(text=f"Current command: {cmd}")
 
     class CartesianSystemCanvas(customtkinter.CTkCanvas):
         def __init__(self, master, y_axis_divisions=10, **kwargs):
@@ -333,7 +341,7 @@ class MiddleMainFrame(customtkinter.CTkFrame):
                                  y_segment + self.y_segment_gap / 2,
                                  fill='grey90', width=2)
                 self.create_text(self.aboff * self.canvas_height - 15, y_segment,
-                                 text=f"{(y_nr_seg - segment) * 10}", fill="white", font=('Helvetica 10 bold'))
+                                 text=f"{(y_nr_seg - segment) * 10}", fill="white", font='Helvetica 10 bold')
             # X-Axis scaling
             x_nr_seg = int(x_axis_length / (y_axis_length / y_nr_seg))
             x_segment_len = 10
@@ -348,7 +356,7 @@ class MiddleMainFrame(customtkinter.CTkFrame):
                                  self.canvas_height * (1 - self.aboff) - x_segment_len / 2,
                                  fill='grey90', width=2)
                 self.create_text(x_segment, self.canvas_height * (1 - self.aboff) + 15,
-                                 text=f"{segment * 10}", fill="white", font=('Helvetica 10 bold'))
+                                 text=f"{segment * 10}", fill="white", font='Helvetica 10 bold')
 
             # Grid along X-Axis
             for segment in range(1, y_nr_seg):
@@ -395,9 +403,8 @@ class MiddleMainFrame(customtkinter.CTkFrame):
             self.cartesiansys_create_oval(x-size, y+size, x+size, y-size, color, width)
 
         def clear_canvas(self):
-            for id in self.id_list:
-                self.delete(id)
-
+            for f_id in self.id_list:  # f_id = figure id
+                self.delete(f_id)
 
 
 class RightMainFrame(customtkinter.CTkFrame):
@@ -419,9 +426,9 @@ class RightMainFrame(customtkinter.CTkFrame):
         def __init__(self, master):
             super().__init__(master)
             self.run_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "run_white.png")),
-                                                       size=(30, 30))
+                                                    size=(30, 30))
             self.pause_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "pause_white.png")),
-                                                       size=(30, 30))
+                                                      size=(30, 30))
             self.grid_columnconfigure(0, weight=1)
             self.grid_columnconfigure(1, weight=1)
             self.label_title = customtkinter.CTkLabel(master=self, text="Automatic Commands", fg_color="transparent",
@@ -429,29 +436,29 @@ class RightMainFrame(customtkinter.CTkFrame):
             self.label_title.grid(row=0, column=0, columnspan=2, padx=10, pady=(5, 0), sticky="new")
 
             self.run_button = customtkinter.CTkButton(master=self,
-                                                             width=70, height=60,
-                                                             image=self.run_image, compound="top",
-                                                             text="Run\n", fg_color='grey8',
-                                                             font=("Helvetica", 11, 'bold'), border_width=1,
-                                                             border_color="grey85")
+                                                      width=70, height=60,
+                                                      image=self.run_image, compound="top",
+                                                      text="Run\n", fg_color='grey8',
+                                                      font=("Helvetica", 11, 'bold'), border_width=1,
+                                                      border_color=THEME_BUTTON_BORDER_COLOR)
             self.run_button.grid(row=1, column=0, padx=(15, 0), pady=(3, 7))
 
             self.pause_button = customtkinter.CTkButton(master=self,
-                                                             width=70, height=60,
-                                                             image=self.pause_image, compound="top",
-                                                             text="Pause\n", fg_color='grey8',
-                                                             font=("Helvetica", 11, 'bold'), border_width=1,
-                                                             border_color="grey85")
+                                                        width=70, height=60,
+                                                        image=self.pause_image, compound="top",
+                                                        text="Pause\n", fg_color='grey8',
+                                                        font=("Helvetica", 11, 'bold'), border_width=1,
+                                                        border_color=THEME_BUTTON_BORDER_COLOR)
             self.pause_button.grid(row=1, column=1, padx=(0, 15), pady=(3, 7))
 
     class ManualCommandsFrame(customtkinter.CTkFrame):
         def __init__(self, master):
             super().__init__(master)
-            self.dict_moveval={0: 0.1,
-                               0.25: 0.5,
-                               0.5: 1,
-                               0.75: 5,
-                               1: 10}
+            self.dict_moveval = {0: 0.1,
+                                 0.25: 0.5,
+                                 0.5: 1,
+                                 0.75: 5,
+                                 1: 10}
             self.grid_columnconfigure(0, weight=1)
 
             self.label_title = customtkinter.CTkLabel(master=self, text="Manual Commands", fg_color="transparent",
@@ -485,18 +492,20 @@ class RightMainFrame(customtkinter.CTkFrame):
                                                  height=1)
             self.label3.grid(row=1, column=2, sticky="n")
 
-            self.label3 = customtkinter.CTkLabel(master=self.len_frame, text="5", font=("Helvetica", 10, 'bold'),
+            self.label4 = customtkinter.CTkLabel(master=self.len_frame, text="5", font=("Helvetica", 10, 'bold'),
                                                  height=1)
-            self.label3.grid(row=1, column=3, sticky="n")
+            self.label4.grid(row=1, column=3, sticky="n")
 
-            self.label3 = customtkinter.CTkLabel(master=self.len_frame, text="10", font=("Helvetica", 10, 'bold'),
+            self.label5 = customtkinter.CTkLabel(master=self.len_frame, text="10", font=("Helvetica", 10, 'bold'),
                                                  height=1)
-            self.label3.grid(row=1, column=4, sticky="n")
+            self.label5.grid(row=1, column=4, sticky="n")
 
-            self.progressbar = customtkinter.CTkProgressBar(self.len_frame)
+            self.progressbar = customtkinter.CTkProgressBar(self.len_frame,
+                                                            progress_color=THEME_PROGRESS_COLOR)
             self.progressbar.grid(row=2, column=0, columnspan=5, padx=15, pady=3, sticky="ew")
 
-            self.slider_1 = customtkinter.CTkSlider(self.len_frame, from_=0, to=1, number_of_steps=4)
+            self.slider_1 = customtkinter.CTkSlider(self.len_frame, from_=0, to=1, number_of_steps=4,
+                                                    button_color="sea green")
             self.slider_1.grid(row=3, column=0, columnspan=5, padx=10, pady=3, sticky="new")
             self.slider_1.configure(command=self.progressbar.set)
 
@@ -525,39 +534,38 @@ class RightMainFrame(customtkinter.CTkFrame):
                                                          width=50, height=50, font=('Calibri', 10, "bold"),
                                                          image=self.up_image, compound="top",
                                                          text="X+", fg_color='grey8', border_width=1,
-                                                         border_color="grey85")
+                                                         border_color=THEME_BUTTON_BORDER_COLOR)
                 self.up_button.grid(row=0, column=0, columnspan=2, pady=(5, 0))
                 self.left_button = customtkinter.CTkButton(master=self,
                                                            width=50, height=50, font=('Calibri', 10, "bold"),
                                                            image=self.left_image, compound="top",
                                                            text="Y-", fg_color='grey8', border_width=1,
-                                                           border_color="grey85")
+                                                           border_color=THEME_BUTTON_BORDER_COLOR)
                 self.left_button.grid(row=1, column=0, padx=(15, 0))
                 self.right_button = customtkinter.CTkButton(master=self,
                                                             width=55, height=55, font=('Calibri', 10, "bold"),
                                                             image=self.right_image, compound="top",
                                                             text="Y+", fg_color='grey8', border_width=1,
-                                                           border_color="grey85")
+                                                            border_color=THEME_BUTTON_BORDER_COLOR)
                 self.right_button.grid(row=1, column=1, padx=(0, 10))
                 self.down_button = customtkinter.CTkButton(master=self,
                                                            width=50, height=50, font=('Calibri', 10, "bold"),
                                                            image=self.down_image, compound="top",
                                                            text="X-", fg_color='grey8', border_width=1,
-                                                           border_color="grey85")
+                                                           border_color=THEME_BUTTON_BORDER_COLOR)
                 self.down_button.grid(row=2, column=0, columnspan=2)
                 self.zup_button = customtkinter.CTkButton(master=self,
-                                                           width=50, height=50, font=('Calibri', 10, "bold"),
-                                                           image=self.zup_image, compound="top",
-                                                           text="Z+", fg_color='grey8', border_width=1,
-                                                           border_color="grey85")
+                                                          width=50, height=50, font=('Calibri', 10, "bold"),
+                                                          image=self.zup_image, compound="top",
+                                                          text="Z+", fg_color='grey8', border_width=1,
+                                                          border_color=THEME_BUTTON_BORDER_COLOR)
                 self.zup_button.grid(row=3, column=0, padx=(0, 35), pady=(0, 5))
                 self.zdown_button = customtkinter.CTkButton(master=self,
-                                                           width=50, height=50, font=('Calibri', 10, "bold"),
-                                                           image=self.zdown_image, compound="top",
-                                                           text="Z-", fg_color='grey8', border_width=1,
-                                                           border_color="grey85")
+                                                            width=50, height=50, font=('Calibri', 10, "bold"),
+                                                            image=self.zdown_image, compound="top",
+                                                            text="Z-", fg_color='grey8', border_width=1,
+                                                            border_color=THEME_BUTTON_BORDER_COLOR)
                 self.zdown_button.grid(row=3, column=1, padx=(35, 0), pady=(0, 5))
-
 
     class ConnectionStatusFrame(customtkinter.CTkFrame):
         """
@@ -568,12 +576,12 @@ class RightMainFrame(customtkinter.CTkFrame):
             self.grid_columnconfigure(1, weight=1)
             self.mcu_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "mcu.png")),
                                                     size=(45, 45))
-            self.usb_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "usb.png")),
-                                                    size=(45, 45))
+            self.bl_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "bl.png")),
+                                                   size=(45, 45))
             self.no_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "close.png")),
-                                                    size=(13, 13))
+                                                   size=(13, 13))
             self.ck_image = customtkinter.CTkImage(Image.open(os.path.join(image_path, "checkmark.png")),
-                                                    size=(13, 13))
+                                                   size=(13, 13))
             self.label_constatus = customtkinter.CTkLabel(master=self, text=title,
                                                           fg_color="transparent", font=("Helvetica", 20, 'bold'))
             self.label_constatus.grid(row=0, column=0, columnspan=3, padx=10, sticky="new")
@@ -592,7 +600,7 @@ class RightMainFrame(customtkinter.CTkFrame):
             self.con_canvas.create_line(0, 2, 200, 2,
                                         fill='grey75', width=2, dash=(10, 1))
 
-            self.usb_label = customtkinter.CTkLabel(master=self, image=self.usb_image, text="", bg_color="transparent")
+            self.usb_label = customtkinter.CTkLabel(master=self, image=self.bl_image, text="", bg_color="transparent")
             self.usb_label.grid(row=1, column=2, rowspan=2, padx=(0, 3), pady=(0, 5), sticky="en")
 
         def set_con_status(self, oldval, newval):
@@ -600,7 +608,6 @@ class RightMainFrame(customtkinter.CTkFrame):
                 self.y_label.configure(image=self.ck_image)
             else:
                 self.y_label.configure(image=self.no_image)
-
 
 
 class App(customtkinter.CTk):
@@ -614,7 +621,8 @@ class App(customtkinter.CTk):
         # configure windows
         self.title("CNC Router Interface")
         self.geometry(f"{self.WIDTH}x{self.HEIGHT}")
-        self.grid_columnconfigure((0, 2), weight=0)
+        self.grid_columnconfigure(0, weight=0)
+        self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
@@ -637,7 +645,3 @@ class App(customtkinter.CTk):
                                                       initialdir=os.getcwd(),
                                                       filetypes=filetypes)
         return filename
-
-
-
-

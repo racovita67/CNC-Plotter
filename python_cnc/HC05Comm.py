@@ -11,13 +11,17 @@ from time import sleep
 import os
 
 
-class ArduinoSerialCom:
-    def __init__(self, port: str, baudrate: int):
+class HC05SerialCom:
+    """
+    PIC18F27Q10 implements UART communication such as it detects the end of a messaage by detecting
+    the character line feed ('\n')
+    """
+    def __init__(self, port: str, baudrate: int, stopbits=0, line_feed_msg=False):
         self.HEADER_LENGTH = 2
         self.port = port
         self.is_connected = False
         self.baudrate = baudrate
-        self.arduino = None
+        self.hc05 = None
         self.recv_msg = ""  # Last received message.
         self.byte_stream = bytearray()
         self.recv_len = 1
@@ -29,6 +33,9 @@ class ArduinoSerialCom:
         self.file = None
         self.file_handle_pos = 0
         self.block = ''
+        self.eom_lf = line_feed_msg  # End of message => Line feed
+
+        self.stopbits = stopbits
 
         # regular expression
         self.p_firstchar = re.compile(r'[ 0-9]')
@@ -41,7 +48,7 @@ class ArduinoSerialCom:
         """
         while True:
             try:
-                incoming_byte = self.arduino.read(1)
+                incoming_byte = self.hc05.read(1)
             except serial.serialutil.SerialException:
                 # Exception is sometimes risen when arduino is disconnected from USB port.
                 break  # Close the thread
@@ -85,19 +92,22 @@ class ArduinoSerialCom:
         """
         if self.is_connected is False:
             try:
-                self.arduino = serial.Serial(port=self.port, baudrate=self.baudrate)
+                self.hc05 = serial.Serial(port=self.port, baudrate=self.baudrate, stopbits=self.stopbits)
                 self.is_connected = True
                 self._start_receive_thread()
                 self._send_start_message("START")
             except serial.serialutil.SerialException:
-                print("Unable to connect to Arduino.")
+                print("Unable to connect to HC05.")
                 self.is_connected = False
         return self.is_connected
 
     def _process_message(self, msg: str):
         header = str(len(msg))
+        if self.eom_lf is True:  # Add line feed.
+            msg = msg + '\n'
         full_msg = f'{header:>{self.HEADER_LENGTH}}' + msg
         return full_msg
+
 
     def send_message(self, msg):
         """
@@ -107,7 +117,7 @@ class ArduinoSerialCom:
         if self.is_connected:
             msg = self._process_message(msg)
             try:
-                self.arduino.write(bytes(msg, 'utf-8'))
+                self.hc05.write(bytes(msg, 'utf-8'))
             except serial.serialutil.SerialException:
                 self.is_connected = False
             time.sleep(0.05)
@@ -181,4 +191,3 @@ class ArduinoSerialCom:
 
     def get_last_fileline(self):
         return self.block
-

@@ -93,7 +93,7 @@ void send_message(char *str)
     i++;
   }
   message_header[MAX_HEADER_SIZE-1] = '\0';
-
+  
   Serial.print(message_header);
   Serial.print(str);
 }
@@ -106,4 +106,61 @@ void pcopy_string(char *str1, char *str2, uint8_t len)
     str2[i] = str1[i];
   }
   str2[i] = '\0';
+}
+
+void ui8_tostr(char *str1, int32_t x)
+{
+  int16_t i;
+  int32_t xc = x;
+  if(xc >= 0)
+  {
+    i = 0;
+  }
+  else
+  {
+    i = 1;  // Make space for '-'
+    x = -x;
+  }
+
+  xc = x;
+  
+  while(xc/10)
+  {
+    i++;
+    xc/=10;
+  }
+
+  str1[i+1] = '\0';
+  
+  if(x != 0)
+  {
+    while(x!=0)
+    {
+      str1[i] = x % 10 + '0';
+      x/=10;
+      i--;
+    }
+
+    if(i == 0)
+    {
+      str1[i] = '-';
+    }
+  }
+  else
+  {
+    str1[i] = '0';
+  }
+
+}
+
+void str_join(char *str1, char *str2)
+{
+  uint8_t i;
+  uint8_t s1len = string_len(str1);
+
+  for(i=0; str2[i] != '\0'; i++)
+  {
+    str1[s1len+i] = str2[i];
+  }
+  str1[i] = '\0';
 }

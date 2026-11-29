@@ -1,0 +1,15 @@
+# MPLAB X / XC8 build output and local IDE state
+PIC18F27Q10_CNC.X/build/
+PIC18F27Q10_CNC.X/dist/
+PIC18F27Q10_CNC.X/debug/
+PIC18F27Q10_CNC.X/nbproject/private/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Editors
+.vscode/
+.idea/

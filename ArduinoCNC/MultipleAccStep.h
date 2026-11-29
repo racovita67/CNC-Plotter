@@ -80,8 +80,10 @@ void run_sync(struct CNC_Control_Steppers *ccs);
 /*
     Move away from the CNC extremities. Should be called only when interrupt_limit == LIMIT_REACHED
 */
-void emergencyRun(struct CNC_Control_Steppers *ccs);
+int32_t emergencyRun(struct CNC_Control_Steppers *ccs);
 
 int32_t mmToSteps(struct CNC_Control_Steppers *ccs, double mm);
+
+double stepsToMM(struct CNC_Control_Steppers *ccs, double steps);
 
 #endif

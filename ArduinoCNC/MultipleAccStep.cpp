@@ -42,10 +42,15 @@ int32_t mmToSteps(struct CNC_Control_Steppers *ccs, double mm)
 {
     return round(mm/ccs->mm_per_step);
 }
+double stepsToMM(struct CNC_Control_Steppers *ccs, double steps)
+{
+    return steps*ccs->mm_per_step;
+}
 
-void emergencyRun(struct CNC_Control_Steppers *ccs)
+int32_t emergencyRun(struct CNC_Control_Steppers *ccs)
 {
     uint8_t i;
+    int32_t newPos;
     for(i=0; i<STEPPER_N ; i++)
     {
         if(ccs->smv[i]->interrupt_limit == LIMIT_REACHED)  // Find the motor that reached the limit.
@@ -53,16 +58,17 @@ void emergencyRun(struct CNC_Control_Steppers *ccs)
             ccs->smv[i]->interrupt_limit = NOT_AT_LIMIT;  // Reset flag so that motor is not stuck endlessly.
             if(ccs->smv[i]->direction == DIRECTION_CCW)  // Verify which sensor fired by analysing the direction stepper was going...
             {
-                setTargetPositon(ccs->smv[i], getCurrentPosition(ccs->smv[i]) + mmToSteps(ccs, ccs->emergencyMM));
-                run(ccs->smv[i]);
+                newPos = getCurrentPosition(ccs->smv[i]) + mmToSteps(ccs, ccs->emergencyMM);
             }
             else if(ccs->smv[i]->direction == DIRECTION_CW)
             {
-                setTargetPositon(ccs->smv[i], getCurrentPosition(ccs->smv[i]) - mmToSteps(ccs, ccs->emergencyMM));
-                run(ccs->smv[i]);
+                newPos = getCurrentPosition(ccs->smv[i]) - mmToSteps(ccs, ccs->emergencyMM);
             }
+            setTargetPositon(ccs->smv[i], newPos);
+            run(ccs->smv[i]);
         }
     }
+    return newPos;
 }
 
 void z_down(struct CNC_Control_Steppers *ccs)

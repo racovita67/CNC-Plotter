@@ -78,5 +78,8 @@ void send_message(char *str);
 */
 void pcopy_string(char *str1, char *str2, uint8_t len);
 
+void ui8_tostr(char *str1, int32_t x);
+
+void str_join(char *str1, char *str2);
 
 #endif

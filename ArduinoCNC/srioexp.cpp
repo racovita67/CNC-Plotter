@@ -27,7 +27,7 @@ void sr_reset_bit(uint8_t n_bit)
 
 uint8_t _mask_read_bit(uint8_t n_bit) 
 {
-    return sr_mask & (0x01 << n_bit);
+    return (sr_mask >> n_bit) & 1U;
 }
 
 void sr_writemask()

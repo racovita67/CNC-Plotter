@@ -1,5 +1,12 @@
+"""
+
+(!) Within class ModelSerialCom, the port of HC05SerialCom must be set by hand :).
+    Unfortunately setting the port isn't a part of the GUI, yet...
+
+"""
+
 import GUI
-import PythonCom
+import HC05Comm
 from time import sleep
 from threading import Thread
 import GerberReader
@@ -33,7 +40,7 @@ class Observable:
         self._callbacks.append(callback)
 
 
-class ModelCNC():
+class ModelCNC:
     """
         # self.coord = Observable({'x': 0.0, 'y': 0.0, 'z': 0.0}) doesn't work when you change the values for a certain
         key. self.coord.value['x'] won't determine the call of "_notify_observers". Only self.coord.value = other_dict
@@ -53,7 +60,7 @@ class ModelCNC():
         """
         Modify the current coordinates and returns a G-Code that does the job.
         """
-        self.x.value = round(self.x.value + val, self.DECIMAL_PLACES)
+        self.x.value = round(self.x.value - val, self.DECIMAL_PLACES)
         return f"G00 X{self.x.value} Y{self.y.value};"
 
     def y_modify(self, val):
@@ -80,45 +87,58 @@ class ModelCNC():
             self.z.value = z
 
 
-class ModelArduinoCom(Thread):
+class ModelSerialCom(Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.con_status = Observable(False)
         self.gblock = Observable('')
-        self.ard = PythonCom.ArduinoSerialCom('COM3', 115200)
+        self.hc05 = HC05Comm.HC05SerialCom('COM6', 9600, stopbits=1, line_feed_msg=True)
         self.is_ft = False  # Is file transfer
+        self.is_cmd = False
+        self.cmd = ''
+        self.is_recv_msg = Observable(False)
 
     def run(self):
         while True:
             sleep(0.1)  # Reduce CPU usage for this thread.
             if self.con_status.value is False:
-                self.con_status.value = self.ard.connect()  # Try connecting to arduino
+                self.con_status.value = self.hc05.connect()  # Try connecting to arduino
             else:
                 if self.is_ft is True:
-                    self.ard.send_fileline()
-                    self.gblock.value = self.ard.block[:-1]  # Ignore '\n'.
+                    self.hc05.send_fileline()
+                    self.gblock.value = self.hc05.block[:-1]  # Ignore '\n'.
+                if self.is_cmd is True:
+                    self.hc05.send_message_ack(self.cmd)
+                    self.is_cmd = False
+                if self.hc05.full_message_recv is True:
+                    self.is_recv_msg.value = True
+                    self.hc05.full_message_recv = False  # Flag that we've done something with the received message :)
 
     def send_command(self, msg: str):
-        self.ard.send_message_ack(msg)
+        if self.is_cmd is False:
+            self.is_cmd = True
+            self.cmd = msg
 
     def resume_ft(self):
         if self.is_ft is False:
-            self.ard.open_file(FILEPATH_GCODE)
-            if self.ard.file_handle_pos != 0:  # If file was previously opened
-                self.ard.restore_filehandle()
+            self.hc05.open_file(FILEPATH_GCODE)
+            if self.hc05.file_handle_pos != 0:  # If file was previously opened
+                self.hc05.restore_filehandle()
             self.is_ft = True
 
     def pause_ft(self):
         if self.is_ft is True:
-            self.ard.close_file(FILEPATH_GCODE)
+            self.hc05.close_file(FILEPATH_GCODE)
             self.is_ft = False
 
 
 class Controller:
     def __init__(self):
-        self.model_ard = ModelArduinoCom()
+        self.model_ard = ModelSerialCom()
         self.model_ard.con_status.register_callback(self.ConnectionStatusChanged)
         self.model_ard.gblock.register_callback(self.CoordinatesChangedByRun)
+        self.model_ard.gblock.register_callback(self.UpdateCurrentCoordinate)
+        self.model_ard.is_recv_msg.register_callback(self.EmergencyUpdateCoordinates)
         self.model_cnc = ModelCNC()  # Create a CNC model to register the data from Arduino.
         self.model_cnc.x.register_callback(self.XChanged)
         self.model_cnc.y.register_callback(self.YChanged)
@@ -135,32 +155,44 @@ class Controller:
         self.view.left_frame.gerberloader_frame.loadgerber_button.configure(command=self.LoadGerber)
 
     def x_increase(self):
-        movement_value = self.view.right_frame.mancmd_frame.get_move_value()
-        gcode = self.model_cnc.x_modify(movement_value)
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            movement_value = self.view.right_frame.mancmd_frame.get_move_value()
+            gcode = self.model_cnc.x_modify(movement_value)
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def x_decrease(self):
-        movement_value = self.view.right_frame.mancmd_frame.get_move_value()
-        gcode = self.model_cnc.x_modify(-movement_value)
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            movement_value = self.view.right_frame.mancmd_frame.get_move_value()
+            gcode = self.model_cnc.x_modify(-movement_value)
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def y_increase(self):
-        movement_value = self.view.right_frame.mancmd_frame.get_move_value()
-        gcode = self.model_cnc.y_modify(movement_value)
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            movement_value = self.view.right_frame.mancmd_frame.get_move_value()
+            gcode = self.model_cnc.y_modify(movement_value)
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def y_decrease(self):
-        movement_value = self.view.right_frame.mancmd_frame.get_move_value()
-        gcode = self.model_cnc.y_modify(-movement_value)
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            movement_value = self.view.right_frame.mancmd_frame.get_move_value()
+            gcode = self.model_cnc.y_modify(-movement_value)
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def z_rise(self):
-        gcode = self.model_cnc.z_rise()
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            gcode = self.model_cnc.z_rise()
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def z_fall(self):
-        gcode = self.model_cnc.z_fall()
-        self.model_ard.send_command(gcode)
+        if self.model_ard.is_cmd is False:
+            gcode = self.model_cnc.z_fall()
+            self.view.middle_frame.displayCurrentCommand(gcode)
+            self.model_ard.send_command(gcode)
 
     def ResumeFileTransfer(self):
         self.model_ard.resume_ft()
@@ -182,6 +214,9 @@ class Controller:
                 cdict['z'] = 20.000
             self.model_cnc.update_coordinates(cdict['x'], cdict['y'], cdict['z'])
 
+    def UpdateCurrentCoordinate(self, old_value, new_value):
+        self.view.middle_frame.displayCurrentCommand(new_value)
+
     def XChanged(self, old_value, new_value):
         self.view.left_frame.coordinate_frame_x.config_target_to_current()
         self.view.left_frame.coordinate_frame_x.update_target_pos(new_value)
@@ -193,6 +228,14 @@ class Controller:
     def ZChanged(self, old_value, new_value):
         self.view.left_frame.coordinate_frame_z.config_target_to_current()
         self.view.left_frame.coordinate_frame_z.update_target_pos(new_value)
+
+    def EmergencyUpdateCoordinates(self, old_value, new_value):
+        if self.model_ard.hc05.recv_msg[0:3] == "EMX":
+            new_coord_mm = (8 / (360/1.8)) * float(self.model_ard.hc05.recv_msg[3:])
+            self.model_cnc.x.value = new_coord_mm
+        if self.model_ard.hc05.recv_msg[0:3] == "EMY":
+            new_coord_mm = (8 / (360/1.8)) * float(self.model_ard.hc05.recv_msg[3:])
+            self.model_cnc.y.value = new_coord_mm
 
     def LoadGerber(self):
         """
@@ -242,9 +285,7 @@ class Controller:
             file.close()
 
 
-
 if __name__ == "__main__":
     c = Controller()
     c.model_ard.start()
     c.view.mainloop()
-
